@@ -160,7 +160,7 @@ fun OverlayEditLayer(vm: EditorViewModel, scope: Int, rects: List<RectF>, canvas
 fun StickersPanel(vm: EditorViewModel, p: Project, scope: Int, onScope: (Int) -> Unit, sel: String?, onSel: (String?) -> Unit, onAdd: () -> Unit) {
     LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         item { FilterChip(scope < 0, { onScope(-1); onSel(null) }, { Text(stringResource(R.string.scope_general)) }) }
-        itemsIndexed(p.cells) { i, c -> if (c.hasMedia) FilterChip(scope == i, { onScope(i); onSel(null) }, { Text(stringResource(R.string.scope_cell, i + 1)) }) }
+        items(p.cells.indices.filter { p.cells[it].hasMedia }) { i -> FilterChip(scope == i, { onScope(i); onSel(null) }, { Text(stringResource(R.string.scope_cell, i + 1)) }) }
     }
     val list = if (scope < 0) p.overlays else p.cells.getOrNull(scope)?.overlays.orEmpty()
     Button(onAdd, Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Text("  " + stringResource(R.string.add_overlay)) }
@@ -356,6 +356,7 @@ fun OverlayPicker(dir: File, onDismiss: () -> Unit, onPick: (Overlay) -> Unit) {
         }
     }
 }
+
 
 
 
