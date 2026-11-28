@@ -47,7 +47,7 @@ fun MusicSection(vm: EditorViewModel, p: Project) {
 private fun MusicEditor(title: Int, m: Music, onChange: ((Music) -> Music) -> Unit, onPick: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onPick) { Text(stringResource(if (m.on) R.string.change_music else R.string.add_music)) }
             if (m.on) TextButton({ onChange { Music() } }) { Text(stringResource(R.string.remove)) }
         }
@@ -73,3 +73,4 @@ private fun MusicEditor(title: Int, m: Music, onChange: ((Music) -> Music) -> Un
         }
     }
 }
+

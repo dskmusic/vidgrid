@@ -173,7 +173,7 @@
     <string name="help_intro">¡Bienvenido! Aquí tienes todo lo que puede hacer VidGrid. Toca una tarjeta para abrirla.</string>
     <string name="help_footer">Consejo: casi todo tiene deshacer/rehacer (flechas de arriba) y tu proyecto se guarda solo.</string>
     <string name="help1_t">🎬 Lo básico</string>
-    <string name="help1_b">1. Toca “Nuevo proyecto”, elige un diseño (de 2 a 4 celdas, 6 es experimental) y una relación de aspecto (9:16 para historias, 1:1, 16:9 o 4:5).\n2. Toca cada celda para grabarla con la cámara o importar un vídeo.\n3. Dale estilo y toca la flecha de descarga para exportar un MP4.</string>
+    <string name="help1_b">1. Toca “Nuevo proyecto”, elige un diseño (de 2 a 4 celdas, 6 es experimental) y una relación de aspecto (9:16 para historias, 1:1, 16:9, 21:9 o 3:4).\n2. Toca cada celda para grabarla con la cámara o importar un vídeo.\n3. Dale estilo y toca la flecha de descarga para exportar un MP4.</string>
     <string name="help2_t">🎙️ Graba sincronizado</string>
     <string name="help2_b">Al grabar una celda, las demás se reproducen como guía para que cantes, bailes o reacciones a tiempo.\n• 👁 ojo: muestra esa celda como guía.\n• 🔊 altavoz: oyes su sonido (¡usa auriculares!).\n• “Silenciar todo” silencia todas las guías (desactivado por defecto).\n• Cuenta atrás: 0, 3, 5 o 10 segundos antes de empezar.\n• Offset de sincronización: con auriculares Bluetooth la guía llega tarde. Súbelo hasta que tu grabación encaje.\nLa grabación se para sola cuando acaban las guías, o toca el botón.\n• Toca ▶ en una guía (o “Ver guías”) para ver los vídeos antes de grabar.\n⏱ Duración total: el vídeo más largo marca la duración de todo el mosaico y los más cortos se quedan congelados en su último fotograma. Como la grabación termina cuando acaban las guías, el primer vídeo que grabes normalmente fija la duración del resto.</string>
     <string name="help3_t">✂️ Edita una celda</string>
@@ -295,7 +295,7 @@
     <string name="search_hint">Buscar (gato, corazón, estrella…)</string>
     <string name="no_results">Sin resultados.</string>
     <string name="loading">Cargando…</string>
-    <string name="stickers_no_key">Los stickers animados necesitan claves de API de GIPHY/KLIPY. Solo se incluyen en las compilaciones hechas en local con Android Studio (claves en local.properties), no en la release de GitHub.</string>
+    <string name="stickers_no_key">Los stickers animados necesitan una clave de API de GIPHY/KLIPY. Añade la tuya en Ajustes → Claves de API.</string>
     <string name="help10_t">🖼️ Fotos, GIF y stickers</string>
     <string name="help10_b">Las celdas aceptan vídeos, imágenes fijas y GIF animados (Importar en una celda). En la pestaña Pegatinas añade emojis, más de 900 formas vectoriales y stickers animados (GIPHY/KLIPY, solo en compilaciones locales). Arrastra para mover, pellizca para cambiar tamaño y girar, y elige cuándo aparece cada uno y sus animaciones.</string>
     <string name="help11_t">🎬 Animaciones y música</string>
@@ -311,7 +311,39 @@
     <string name="to_back">Enviar atrás</string>
     <string name="reset_layout">Restablecer diseño</string>
     <string name="create_demo">Crear proyecto demo</string>
+    <string name="language">Idioma</string>
+    <string name="lang_auto">Automático</string>
+    <string name="add_content_title">Añadir contenido</string>
+    <string name="from_gallery">Galería (foto, vídeo o GIF)</string>
+    <string name="from_online">Online (fotos, vectores, vídeos, memes…)</string>
+    <string name="online_photos">Fotos</string>
+    <string name="online_illustrations">Ilustraciones</string>
+    <string name="online_vectors">Vectores</string>
+    <string name="online_videos">Vídeos</string>
+    <string name="online_memes">Memes</string>
+    <string name="online_search_hint">Buscar online (naturaleza, gato, fiesta…)</string>
+    <string name="online_no_key">Esta fuente no tiene clave de API. Añade la tuya en Ajustes → Claves de API (cada servicio tiene un enlace para conseguirla gratis).</string>
+    <string name="downloading">Descargando…</string>
+    <string name="insert">Insertar</string>
+    <string name="api_keys">Claves de API (contenido online)</string>
+    <string name="api_keys_hint">Las fotos, vídeos, memes y stickers vienen de servicios gratuitos que necesitan una clave de API. Usa las incluidas o pon las tuyas: toca Editar y luego “Conseguir clave”.</string>
+    <string name="api_default">Clave incluida</string>
+    <string name="api_custom">Tu clave</string>
+    <string name="api_not_set">Sin clave — toca Editar para añadirla</string>
+    <string name="api_edit">Editar</string>
+    <string name="api_key_label">Clave de API</string>
+    <string name="api_get_key">Conseguir clave</string>
+    <string name="api_website">Web del servicio</string>
+    <string name="api_restore_default">Restablecer la clave incluida</string>
+    <string name="api_remove">Quitar mi clave</string>
+    <string name="api_save">Guardar</string>
 </resources>
+
+
+
+
+
+
 
 
 

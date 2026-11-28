@@ -173,7 +173,7 @@ private fun CardSection(
         Switch(spec.on, { on -> onChange { it.copy(on = on) } })
     }
     if (!spec.on) return
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         TemplateThumb(spec, project, es, Modifier.width(72.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             androidx.compose.material3.Button({ picker = true }) { Text(stringResource(R.string.pick_template)) }

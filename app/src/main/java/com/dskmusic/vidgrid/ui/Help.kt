@@ -54,7 +54,7 @@ fun HelpScreen(vm: EditorViewModel, nav: Nav) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.help)) }, navigationIcon = { BackButton { nav.pop() } }) }) { pad ->
-        Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.help_intro), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             topics.forEachIndexed { i, (t, b) -> HelpCard(stringResource(t), stringResource(b), startOpen = i == 0) }
             Button({ nav.push(Screen.Tutorial) }, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.replay_tutorial)) }
@@ -90,6 +90,7 @@ private fun HelpCard(title: String, body: String, startOpen: Boolean) {
         }
     }
 }
+
 
 
 

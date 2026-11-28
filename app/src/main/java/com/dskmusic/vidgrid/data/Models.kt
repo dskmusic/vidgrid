@@ -145,8 +145,8 @@ class MusicTrack(val slot: Int, val music: Music, val from: Long, val to: Long) 
 }
 
 object Aspects {
-    val labels = listOf("9:16", "1:1", "16:9", "4:5", "3:4")
-    private val ratios = floatArrayOf(9f / 16f, 1f, 16f / 9f, 4f / 5f, 3f / 4f)
+    val labels = listOf("9:16", "1:1", "16:9", "21:9", "3:4")
+    private val ratios = floatArrayOf(9f / 16f, 1f, 16f / 9f, 21f / 9f, 3f / 4f)
     fun ratio(i: Int) = ratios[i.coerceIn(0, 4)]
 }
 
@@ -191,6 +191,7 @@ object Layouts {
 
 /** Nombres en el string-array `filter_names` (13 entradas, mismo orden que el shader). */
 const val FILTER_COUNT = 13
+
 
 
 

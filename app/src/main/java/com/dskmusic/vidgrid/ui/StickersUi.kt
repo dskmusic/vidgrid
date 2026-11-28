@@ -134,7 +134,7 @@ fun OverlayEditLayer(vm: EditorViewModel, scope: Int, rects: List<RectF>, canvas
 /** Panel de la pestaña Decora: ámbito (general o una celda), lista, añadir y ajustes del elemento seleccionado. */
 @Composable
 fun StickersPanel(vm: EditorViewModel, p: Project, scope: Int, onScope: (Int) -> Unit, sel: String?, onSel: (String?) -> Unit, onAdd: () -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         item { FilterChip(scope < 0, { onScope(-1); onSel(null) }, { Text(stringResource(R.string.scope_general)) }) }
         itemsIndexed(p.cells) { i, c -> if (c.hasMedia) FilterChip(scope == i, { onScope(i); onSel(null) }, { Text(stringResource(R.string.scope_cell, i + 1)) }) }
     }
@@ -144,7 +144,7 @@ fun StickersPanel(vm: EditorViewModel, p: Project, scope: Int, onScope: (Int) ->
         Text(stringResource(if (scope < 0) R.string.overlay_hint else R.string.overlay_hint_cell), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         items(list, key = { it.id }) { o ->
             FilterChip(o.id == sel, { onSel(o.id) }, { Text(when (o.kind) { 0 -> o.content; 1 -> "◆"; else -> "GIF" }, fontSize = 18.sp) })
         }
@@ -170,7 +170,7 @@ fun StickersPanel(vm: EditorViewModel, p: Project, scope: Int, onScope: (Int) ->
     AnimPickerRow(R.string.anim_entry, 0, o.animIn, base) { id -> edit { it.copy(animIn = id) } }
     AnimPickerRow(R.string.anim_loop, 1, o.animLoop, base) { id -> edit { it.copy(animLoop = id) } }
     AnimPickerRow(R.string.anim_exit, 2, o.animOut, base) { id -> edit { it.copy(animOut = id) } }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         androidx.compose.material3.OutlinedButton({ val n = o.copy(id = UUID.randomUUID().toString().take(8), x = (o.x + 0.06f).coerceAtMost(1f), y = (o.y + 0.06f).coerceAtMost(1f)); vm.addOverlay(scope, n); onSel(n.id) }) {
             Icon(Icons.Default.ContentCopy, null); Text("  " + stringResource(R.string.duplicate))
         }
@@ -183,7 +183,7 @@ private object GifCache {
 
 /** Miniatura de un sticker: si es un GIF animado se reproduce en bucle (software, vía Movie) con caché en memoria. */
 @Composable
-private fun RemoteImage(url: String, modifier: Modifier) {
+fun RemoteImage(url: String, modifier: Modifier, maxSide: Int = 256) {
     val data by produceState<ByteArray?>(GifCache.map.get(url), url) {
         if (value == null) {
             value = withContext(Dispatchers.IO) {
@@ -192,7 +192,7 @@ private fun RemoteImage(url: String, modifier: Modifier) {
         }
     }
     val movie = remember(data) { data?.let { try { android.graphics.Movie.decodeByteArray(it, 0, it.size) } catch (_: Exception) { null } } }
-    val bmp = remember(movie) { movie?.takeIf { it.width() > 0 && it.height() > 0 }?.let { android.graphics.Bitmap.createBitmap(min(it.width(), 256), min(it.height(), 256).coerceAtLeast(2), android.graphics.Bitmap.Config.ARGB_8888) } }
+    val bmp = remember(movie) { movie?.takeIf { it.width() > 0 && it.height() > 0 }?.let { run { val sc = min(1f, maxSide.toFloat() / maxOf(it.width(), it.height())); android.graphics.Bitmap.createBitmap(maxOf(2, (it.width() * sc).toInt()), maxOf(2, (it.height() * sc).toInt()), android.graphics.Bitmap.Config.ARGB_8888) } } }
     var t by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     LaunchedEffect(movie) {
         if (movie != null && movie.duration() > 0) {
@@ -332,6 +332,9 @@ fun OverlayPicker(dir: File, onDismiss: () -> Unit, onPick: (Overlay) -> Unit) {
         }
     }
 }
+
+
+
 
 
 

@@ -35,8 +35,6 @@ android {
         targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersionName
-        buildConfigField("String", "KEY_GIPHY", "\"${apiKey("giphy")}\"")
-        buildConfigField("String", "KEY_KLIPY", "\"${apiKey("klipy")}\"")
     }
 
     androidResources {
@@ -56,10 +54,18 @@ android {
 
     buildTypes {
         debug {
+            // Debug (Run ▶ de Android Studio): siempre con TUS claves de local.properties.
+            listOf("giphy", "klipy", "pixabay", "pexels", "unsplash", "wallhaven", "coverr").forEach {
+                buildConfigField("String", "KEY_${it.uppercase()}", "\"${apiKey(it)}\"")
+            }
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {
+            // Release (Play Store / GitHub): SIN claves; cada usuario pone las suyas en Ajustes → Claves de API.
+            listOf("giphy", "klipy", "pixabay", "pexels", "unsplash", "wallhaven", "coverr").forEach {
+                buildConfigField("String", "KEY_${it.uppercase()}", "\"\"")
+            }
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
@@ -127,5 +133,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
 }
+
 
 

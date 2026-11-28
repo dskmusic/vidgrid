@@ -63,7 +63,13 @@ fun SettingsScreen(nav: Nav) {
     val ctx = LocalContext.current
     var accentDialog by remember { mutableStateOf(false) }
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.settings)) }, navigationIcon = { BackButton { nav.pop() } }) }) { pad ->
-        Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(pad).padding(horizontal = 16.dp).hintedScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Section(R.string.language)
+            Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(stringResource(R.string.lang_auto), "Español", "English").forEachIndexed { i, label ->
+                    FilterChip(p.lang == i, { if (p.lang != i) { p.lang = i; (ctx as? android.app.Activity)?.recreate() } }, { Text(label) })
+                }
+            }
             Section(R.string.theme)
             val themes = listOf(R.string.theme_auto, R.string.theme_light, R.string.theme_dark, R.string.theme_oled)
             Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -88,6 +94,8 @@ fun SettingsScreen(nav: Nav) {
                 listOf(720, 1080).forEach { r -> FilterChip(p.exportRes == r, { p.exportRes = r }, { Text("${r}p") }) }
             }
             LabeledSlider(stringResource(R.string.bitrate), p.bitrate.toFloat(), 2f..24f, "${p.bitrate} Mbps") { p.bitrate = it.toInt() }
+            HorizontalDivider()
+            ApiKeysSection()
             HorizontalDivider()
             OutlinedButton({ nav.push(Screen.Tutorial) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.replay_tutorial)) }
             HorizontalDivider()
@@ -126,5 +134,7 @@ fun Section(r: Int) = Row(Modifier.padding(top = 10.dp), verticalAlignment = Ali
 
 @Composable
 fun Modifier.horizontalScrollCompat() = this.then(Modifier.horizontalScroll(rememberScrollState()))
+
+
 
 

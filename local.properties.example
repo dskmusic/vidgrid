@@ -5,3 +5,9 @@
 # Claves de API gratuitas de los pegatinas/GIF animados (opcionales; sin ellas la app compila igual).
 api.giphy=
 api.klipy=
+api.pixabay=
+api.pexels=
+api.unsplash=
+api.wallhaven=
+api.coverr=
+
