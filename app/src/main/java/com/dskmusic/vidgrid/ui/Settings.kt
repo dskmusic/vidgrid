@@ -102,23 +102,9 @@ fun SettingsScreen(nav: Nav) {
             Section(R.string.about)
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val link = MaterialTheme.colorScheme.primary
-                val made = stringResource(R.string.made_with)
                 AppLogo(88.dp)
                 AppTitle(34.sp)
                 Text("v1.0.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    buildAnnotatedString {
-                        append(made); append(" ")
-                        withLink(LinkAnnotation.Url("https://www.dskmusic.com/dsk_dev_redirect.php", TextLinkStyles(SpanStyle(color = link, textDecoration = TextDecoration.Underline)))) { append("DSK") }
-                    },
-                    style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({
-                        ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:dskmusicapps@gmail.com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }) { Icon(Icons.Default.Email, "dskmusicapps@gmail.com", tint = link) }
-                    IconButton({ ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.dskmusic.com/dsk_dev_redirect.php")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Icon(Icons.Default.Language, "DSK", tint = link) }
-                }
             }
             Box(Modifier.height(24.dp))
         }
@@ -134,6 +120,10 @@ fun Section(r: Int) = Row(Modifier.padding(top = 10.dp), verticalAlignment = Ali
 
 @Composable
 fun Modifier.horizontalScrollCompat() = this.then(Modifier.horizontalScroll(rememberScrollState()))
+
+
+
+
 
 
 

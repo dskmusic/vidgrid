@@ -13,7 +13,7 @@ object Demo {
         val r = Random
         val picked = clips.shuffled(r).take(3)
         val layout = Layouts.all.filter { !it.experimental && it.count == picked.size }.random(r)
-        val aspect = r.nextInt(Aspects.labels.size)
+        val aspect = Aspects.labels.indexOf("3:4")
         var p = store.create("Demo " + (100 + r.nextInt(900)), aspect, layout)
         val dir = store.mediaDir(p.id)
         val cells = picked.mapIndexed { i, name ->
@@ -35,6 +35,7 @@ object Demo {
         return store.save(p)
     }
 }
+
 
 
 
