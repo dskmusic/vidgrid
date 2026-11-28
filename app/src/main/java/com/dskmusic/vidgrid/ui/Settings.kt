@@ -55,7 +55,7 @@ fun BackButton(onClick: () -> Unit) {
     IconButton(onClick) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
 }
 
-private val accents = listOf(0xFF7C4DFF, 0xFF00B0FF, 0xFF00E676, 0xFFFFC400, 0xFFFF5252, 0xFFFF4081, 0xFFFF6E40).map { it.toInt() }
+private val accents = listOf(0xFF00B0FF, 0xFF7C4DFF, 0xFF00E676, 0xFFFFC400, 0xFFFF5252, 0xFFFF4081, 0xFFFF6E40).map { it.toInt() }
 
 @Composable
 fun SettingsScreen(nav: Nav) {
@@ -129,11 +129,13 @@ fun SettingsScreen(nav: Nav) {
 @Composable
 fun Section(r: Int) = Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
     androidx.compose.foundation.layout.Box(Modifier.width(4.dp).height(18.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
-    Text(stringResource(r), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
+    Text(stringResource(r), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 8.dp))
 }
 
 @Composable
 fun Modifier.horizontalScrollCompat() = this.then(Modifier.horizontalScroll(rememberScrollState()))
+
+
 
 
 

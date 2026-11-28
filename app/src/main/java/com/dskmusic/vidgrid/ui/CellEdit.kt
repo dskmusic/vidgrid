@@ -147,7 +147,7 @@ fun CellEditScreen(vm: EditorViewModel, index: Int, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             PrimaryTabRow(tab) {
                 listOf(R.string.tab_trim, R.string.tab_frame, R.string.tab_audio, R.string.tab_filters).forEachIndexed { i, r ->
-                    Tab(tab == i, { tab = i }, text = { Text(stringResource(r), maxLines = 1) })
+                    Tab(tab == i, { tab = i }, selectedContentColor = MaterialTheme.colorScheme.onSurface, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, text = { Text(stringResource(r), maxLines = 1) })
                 }
             }
             Column(Modifier.weight(1f).hintedScroll().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -386,6 +386,7 @@ private fun FilterTab(vm: EditorViewModel, i: Int, c: Cell) {
         }) { Text(stringResource(R.string.apply_all)) }
     }
 }
+
 
 
 

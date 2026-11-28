@@ -60,7 +60,7 @@ fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPointRange<F
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, style = MaterialTheme.typography.labelLarge)
-            Text(valueText, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(valueText, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(value = value.coerceIn(range.start, range.endInclusive), onValueChange = onChange, valueRange = range)
     }
@@ -221,5 +221,6 @@ fun Modifier.hintedScroll(once: BooleanArray? = null, enabled: Boolean = true): 
     }
     this.verticalScroll(st)
 }
+
 
 

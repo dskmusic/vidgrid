@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -101,6 +103,7 @@ fun OverlayEditLayer(vm: EditorViewModel, scope: Int, rects: List<RectF>, canvas
     val by = box?.top ?: 0f
     val bw = (box?.width() ?: canvas.width.toFloat()).coerceAtLeast(1f)
     val bh = (box?.height() ?: canvas.height.toFloat()).coerceAtLeast(1f)
+    var confirmDel by remember { mutableStateOf(false) }
     fun current() = if (scope < 0) vm.project?.overlays.orEmpty() else vm.project?.cells?.getOrNull(scope)?.overlays.orEmpty()
     Box(
         Modifier.fillMaxSize()
@@ -122,6 +125,27 @@ fun OverlayEditLayer(vm: EditorViewModel, scope: Int, rects: List<RectF>, canvas
                 }
             },
     ) {
+        // Botón pequeño para borrar el elemento seleccionado, sin tener que ir al final del panel (pide confirmación).
+        val so = current().firstOrNull { it.id == sel }
+        if (so != null) {
+            val rad = so.size * min(bw, bh) / 2f
+            val bxp = (bx + so.x * bw + rad * 0.72f + 9f).coerceIn(0f, canvas.width.toFloat())
+            val byp = (by + so.y * bh - rad * 0.72f - 9f).coerceIn(0f, canvas.height.toFloat())
+            Box(
+                Modifier.offset { androidx.compose.ui.unit.IntOffset((bxp - 9.dp.toPx()).toInt(), (byp - 9.dp.toPx()).toInt()) }
+                    .size(18.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xE6E53935)).clickable { confirmDel = true },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Default.Close, stringResource(R.string.delete), Modifier.size(11.dp), tint = Color.White) }
+        }
+        if (confirmDel && sel != null) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { confirmDel = false },
+                title = { Text(stringResource(R.string.delete)) },
+                text = { Text(stringResource(R.string.delete_overlay_confirm)) },
+                confirmButton = { androidx.compose.material3.TextButton({ vm.removeOverlay(scope, sel); onSel(null); confirmDel = false }) { Text(stringResource(R.string.delete)) } },
+                dismissButton = { androidx.compose.material3.TextButton({ confirmDel = false }) { Text(stringResource(R.string.cancel)) } },
+            )
+        }
         Canvas(Modifier.fillMaxSize()) {
             if (box != null) drawRect(accent, Offset(box.left, box.top), androidx.compose.ui.geometry.Size(box.width(), box.height()), style = Stroke(2.dp.toPx()))
             current().firstOrNull { it.id == sel }?.let { o ->
@@ -260,7 +284,7 @@ fun OverlayPicker(dir: File, onDismiss: () -> Unit, onPick: (Overlay) -> Unit) {
                     )
                 }
                 PrimaryTabRow(tab) {
-                    listOf(R.string.tab_emojis, R.string.tab_shapes, R.string.tab_stickers_net).forEachIndexed { i, r -> Tab(tab == i, { tab = i }, text = { Text(stringResource(r)) }) }
+                    listOf(R.string.tab_emojis, R.string.tab_shapes, R.string.tab_stickers_net).forEachIndexed { i, r -> Tab(tab == i, { tab = i }, selectedContentColor = MaterialTheme.colorScheme.onSurface, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, text = { Text(stringResource(r)) }) }
                 }
                 when (tab) {
                     0 -> {
@@ -332,6 +356,9 @@ fun OverlayPicker(dir: File, onDismiss: () -> Unit, onPick: (Overlay) -> Unit) {
         }
     }
 }
+
+
+
 
 
 
