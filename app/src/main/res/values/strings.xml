@@ -351,7 +351,10 @@
     <string name="delete_selected_confirm">Move %1$d projects to the trash?</string>
     <string name="help_ideas_t">Ideas and practical uses</string>
     <string name="help_ideas_b">🎸 Music duets and bands: record each member (or each instrument) in its own cell while hearing the others. Add a title card and share it as one video.\n\n🎤 Choirs and harmonies: sing every voice yourself, one cell per voice, then mix their volumes.\n\n💃 Dance and fitness challenges: compare the same move side by side, or build a “before / after” in two cells.\n\n🎓 Tutorials and lessons: show the hands in one cell, the screen or the result in another, and add emoji or arrows from Decora.\n\n👨‍👩‍👧 Family and friends greetings: one cell per person, with a birthday intro and a “thank you” outro. Perfect for gifts and long-distance messages.\n\n🌍 Travel and event recaps: mix clips, photos and GIFs from different days or people in a single grid.\n\n😂 Memes and reactions: your reaction in one cell and a meme or GIF from the online library in the other.\n\n🛍️ Products and social posts: compare variants, show before and after, or fill a 9:16 grid for Reels, TikTok and Shorts.\n\n💡 Tip: start with the demo project, try a preset in Design, and use the dice to discover styles you would not think of.</string>
+    <string name="export_eta">About %1$s left</string>
+    <string name="export_eta_calc">Estimating time…</string>
 </resources>
+
 
 
 
