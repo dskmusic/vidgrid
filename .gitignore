@@ -28,6 +28,7 @@ PREPARAR_GITHUB.md
 prompt_*.md
 prompt_*.txt
 icono.png
+playstore/
 HTML/
 
 # Scripts personales (gradlew.bat sí se sube)
@@ -82,3 +83,4 @@ desktop.ini
 !README.es.md
 hs_err_pid*
 replay_pid*
+

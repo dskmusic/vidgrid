@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -146,8 +147,13 @@ fun HomeScreen(vm: EditorViewModel, nav: Nav) {
             EmptyHome(Modifier.padding(pad), demoBusy, onNew = { nav.push(Screen.New) }, onDemo = startDemo, onHelp = { nav.push(Screen.Help) })
         } else {
             // Solo los 4 más recientes; el resto, en el administrador.
+            val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(700)
+                if (gridState.canScrollForward) { gridState.animateScrollBy(120f); gridState.animateScrollBy(-120f) }
+            }
             LazyVerticalGrid(
-                GridCells.Adaptive(150.dp), Modifier.fillMaxSize().padding(pad),
+                GridCells.Adaptive(150.dp), Modifier.fillMaxSize().padding(pad), state = gridState,
                 contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 96.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -370,6 +376,8 @@ private fun ProjectManager(
         )
     }
 }
+
+
 
 
 

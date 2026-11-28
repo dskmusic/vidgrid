@@ -90,8 +90,11 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
     var sel by remember { mutableIntStateOf(-1) }
     var selOv by remember { mutableStateOf<String?>(null) }     // elemento (emoji/forma/sticker) seleccionado
     var picker by remember { mutableStateOf(false) }
+    var importMenu by remember { mutableIntStateOf(-1) }          // celda a la que se añade contenido (menú galería / online)
+    var onlineFor by remember { mutableIntStateOf(-1) }
     var scope by remember { mutableIntStateOf(-1) }               // ámbito de Decora: -1 general, >= 0 una celda
     var free by remember { mutableStateOf(false) }                // colocación libre de celdas
+    val hintOnce = remember { booleanArrayOf(false) }             // el rebote de ayuda del scroll solo una vez
     var panelState by remember { mutableIntStateOf(1) }      // 0 minimizado, 1 normal, 2 maximizado
     var full by remember { mutableStateOf(false) }           // vista previa a pantalla completa
     BackHandler(full) { full = false }
@@ -106,7 +109,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
     val actions = remember {
         CellActions(
             onRecord = { nav.push(Screen.Record(it, true)) },
-            onImport = { importTarget[0] = it; pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+            onImport = { importMenu = it },
             onEdit = { nav.push(Screen.CellEdit(it)) },
             onClear = { i -> vm.editCell(i) { Cell() } },
             onDuplicate = { i ->
@@ -159,7 +162,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
                 IconButton({ panelState = (panelState + 1).coerceAtMost(2) }, Modifier.size(36.dp), enabled = panelState < 2) { Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.maximize)) }
                 IconButton({ panelState = (panelState - 1).coerceAtLeast(0) }, Modifier.size(36.dp), enabled = panelState > 0) { Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.minimize)) }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).hintedScroll(hintOnce, panelState != 0).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (tab) {
                     0 -> {
                         if (m.player.overBudget) Text(stringResource(R.string.over_budget), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -169,7 +172,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
                             androidx.compose.material3.Switch(free, { free = it })
                         }
                         if (free) {
-                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                                 androidx.compose.material3.OutlinedButton({ if (sel >= 0) vm.bringToFront(sel) }, enabled = sel >= 0) { Text(stringResource(R.string.to_front)) }
                                 androidx.compose.material3.OutlinedButton({ if (sel >= 0) vm.sendToBack(sel) }, enabled = sel >= 0) { Text(stringResource(R.string.to_back)) }
                                 androidx.compose.material3.OutlinedButton({ vm.resetLayout() }) { Text(stringResource(R.string.reset_layout)) }
@@ -187,6 +190,24 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
         }
     }
 
+    if (importMenu >= 0) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { importMenu = -1 },
+            title = { Text(stringResource(R.string.add_content_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.material3.Button({
+                        importTarget[0] = importMenu; importMenu = -1
+                        pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                    }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.from_gallery)) }
+                    androidx.compose.material3.OutlinedButton({ onlineFor = importMenu; importMenu = -1 }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.from_online)) }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { androidx.compose.material3.TextButton({ importMenu = -1 }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (onlineFor >= 0) OnlinePicker(vm.dir, { onlineFor = -1 }) { name, label -> vm.setCellMedia(onlineFor, name, null, 0, label); onlineFor = -1 }
     if (picker) OverlayPicker(vm.dir, { picker = false }) { o -> vm.addOverlay(scope, o); selOv = o.id; picker = false }
 
     Scaffold(
@@ -227,7 +248,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
             } else {
                 // En la pestaña Celdas el panel casi no hace falta: el mosaico ocupa todo el espacio.
                 // Con el teclado abierto la vista previa se encoge al mínimo (sin cambiar la estructura: así no se pierde el estado del panel).
-                val pw = if (imeVisible) 0.0001f else if (panelState == 2) 0.22f else if (tab == 0) 0.80f else 0.52f
+                val pw = if (imeVisible) 0.0001f else if (panelState == 2) 0.22f else if (tab == 0) (if (free) 0.56f else 0.66f) else 0.52f
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(pw)) { preview() }
                     transport()
@@ -237,6 +258,9 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
         }
     }
 }
+
+
+
 
 
 

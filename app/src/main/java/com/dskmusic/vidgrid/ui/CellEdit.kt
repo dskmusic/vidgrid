@@ -128,8 +128,8 @@ fun CellEditScreen(vm: EditorViewModel, index: Int, onBack: () -> Unit) {
                             val ry = (1f - ay) / 2f
                             var px = 0f
                             var py = 0f
-                            if (rx > 1e-4f) px = cur.panX + (pan.x / size.width) * ax / rx * (if (cur.flipH) -1f else 1f)
-                            if (ry > 1e-4f) py = cur.panY + (pan.y / size.height) * ay / ry * (if (cur.flipV) -1f else 1f)
+                            if (rx > 1e-4f) px = cur.panX - (pan.x / size.width) * ax / rx
+                            if (ry > 1e-4f) py = cur.panY + (pan.y / size.height) * ay / ry
                             vm.editCell(index, "crop") { it.copy(zoom = nz, panX = px.coerceIn(-1f, 1f), panY = py.coerceIn(-1f, 1f)) }
                         }
                     },
@@ -150,7 +150,7 @@ fun CellEditScreen(vm: EditorViewModel, index: Int, onBack: () -> Unit) {
                     Tab(tab == i, { tab = i }, text = { Text(stringResource(r), maxLines = 1) })
                 }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).hintedScroll().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (tab) {
                     0 -> TrimTab(vm, index, c, m)
                     1 -> FrameTab(vm, index, c)
@@ -297,12 +297,14 @@ fun TrimBar(
 @Composable
 private fun FrameTab(vm: EditorViewModel, i: Int, c: Cell) {
     LabeledSlider(stringResource(R.string.zoom), c.zoom, 1f..8f, String.format("%.1fx", c.zoom)) { v -> vm.editCell(i, "zoom") { it.copy(zoom = v) } }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         FilterChip(c.flipH, { vm.editCell(i) { it.copy(flipH = !it.flipH) } }, { Text(stringResource(R.string.flip_h)) })
         FilterChip(c.flipV, { vm.editCell(i) { it.copy(flipV = !it.flipV) } }, { Text(stringResource(R.string.flip_v)) })
         OutlinedButton({ vm.editCell(i) { it.copy(rot = (it.rot + 1) and 3) } }) { Icon(Icons.Default.RotateRight, null); Text(" 90°") }
     }
-    OutlinedButton({ vm.editCell(i) { it.copy(zoom = 1f, panX = 0f, panY = 0f) } }) { Text(stringResource(R.string.reset_frame)) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        OutlinedButton({ vm.editCell(i) { it.copy(zoom = 1f, panX = 0f, panY = 0f) } }) { Text(stringResource(R.string.reset_frame)) }
+    }
     HorizontalDivider()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.custom_border), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
@@ -320,14 +322,14 @@ private fun AudioTab(vm: EditorViewModel, i: Int, c: Cell) {
         Text(stringResource(R.string.no_audio_still), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (c.kind == 2) {
             Text(stringResource(R.string.speed), style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 listOf(0.5f, 1f, 2f).forEach { sp -> FilterChip(c.speed == sp, { vm.editCell(i) { it.copy(speed = sp) } }, { Text("${if (sp == 1f) "1" else sp.toString()}x") }) }
             }
         }
         return
     }
     Text(stringResource(R.string.speed), style = MaterialTheme.typography.labelLarge)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         listOf(0.5f, 1f, 2f).forEach { s -> FilterChip(c.speed == s, { vm.editCell(i) { it.copy(speed = s) } }, { Text("${if (s == 1f) "1" else s.toString()}x") }) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -377,13 +379,17 @@ private fun FilterTab(vm: EditorViewModel, i: Int, c: Cell) {
     LabeledSlider(stringResource(R.string.contrast), c.contrast, 0.5f..1.5f, String.format("%.2f", c.contrast)) { v -> vm.editCell(i, "co") { it.copy(contrast = v) } }
     LabeledSlider(stringResource(R.string.saturation), c.saturation, 0f..2f, String.format("%.2f", c.saturation)) { v -> vm.editCell(i, "sa") { it.copy(saturation = v) } }
     LabeledSlider(stringResource(R.string.sharpness), c.sharpness, 0f..1f, String.format("%.2f", c.sharpness)) { v -> vm.editCell(i, "sh") { it.copy(sharpness = v) } }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         OutlinedButton({ vm.editCell(i) { it.copy(filter = 0, brightness = 0f, contrast = 1f, saturation = 1f, sharpness = 0f) } }) { Text(stringResource(R.string.reset)) }
         OutlinedButton({
             vm.edit { p -> p.copy(cells = p.cells.map { o -> o.copy(filter = c.filter, brightness = c.brightness, contrast = c.contrast, saturation = c.saturation, sharpness = c.sharpness) }) }
         }) { Text(stringResource(R.string.apply_all)) }
     }
 }
+
+
+
+
 
 
 

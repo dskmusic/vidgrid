@@ -63,16 +63,17 @@ fun LayoutIcon(l: LayoutDef, modifier: Modifier = Modifier, color: Color) {
 @Composable
 fun NewProjectScreen(vm: EditorViewModel, nav: Nav) {
     var layout by remember { mutableStateOf(Layouts.all[2]) }
-    var aspect by remember { mutableIntStateOf(0) }
+    var aspect by remember { mutableIntStateOf(1) }      // 1:1 por defecto
     var name by remember { mutableStateOf("") }
     val defName = stringResource(R.string.default_name)
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.new_project)) }, navigationIcon = { BackButton { nav.pop() } }) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-          Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+          Column(Modifier.weight(1f).hintedScroll().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.project_name)) }, placeholder = { Text(defName) })
             Text(stringResource(R.string.aspect), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Aspects.labels.forEachIndexed { i, t -> FilterChip(aspect == i, { aspect = i }, { Text(t) }) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                // 1:1 primero (los índices guardados no cambian, solo el orden en pantalla).
+                listOf(1, 0, 2, 3, 4).forEach { i -> FilterChip(aspect == i, { aspect = i }, { Text(Aspects.labels[i]) }) }
             }
             Text(stringResource(R.string.layout), style = MaterialTheme.typography.titleSmall)
             LayoutGrid(layout, Aspects.ratio(aspect)) { layout = it }
@@ -92,20 +93,27 @@ fun NewProjectScreen(vm: EditorViewModel, nav: Nav) {
     }
 }
 
-/** Selector de diseño: cada icono tiene la forma del aspecto elegido, para ver cómo quedará el mosaico. */
+/** Selector de diseño en 3 columnas: cada icono tiene la forma del aspecto elegido, para ver cómo quedará el mosaico. */
 @Composable
 fun LayoutGrid(selected: LayoutDef, ratio: Float, onPick: (LayoutDef) -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Layouts.all.forEach { l ->
-            val sel = l.id == selected.id
-            Column(
-                Modifier.clip(RoundedCornerShape(12.dp))
-                    .background(if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { onPick(l) }.padding(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                LayoutIcon(l, Modifier.height(64.dp).aspectRatio(ratio.coerceIn(0.5f, 1.8f)), if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
-                Text(l.label + if (l.experimental) "*" else "", style = MaterialTheme.typography.labelMedium)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Layouts.all.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { l ->
+                    val sel = l.id == selected.id
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                            .background(if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onPick(l) }.padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        FitBox(ratio, Modifier.fillMaxWidth().height(84.dp)) { mod ->
+                            LayoutIcon(l, mod.aspectRatio(ratio), if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                        }
+                        Text(l.label + if (l.experimental) "*" else "", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }

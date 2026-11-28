@@ -55,7 +55,7 @@ class StickerItem(val id: String, val title: String, val thumbUrl: String, val u
 object StickerApi {
     val providers = listOf("GIPHY", "KLIPY")
 
-    fun hasKey(provider: String) = (if (provider == "GIPHY") BuildConfig.KEY_GIPHY else BuildConfig.KEY_KLIPY).isNotBlank()
+    fun hasKey(provider: String) = com.dskmusic.vidgrid.settings.ApiKeys.get(provider).isNotBlank()
 
     fun bytes(url: String): ByteArray {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -74,7 +74,7 @@ object StickerApi {
         val q = URLEncoder.encode(query.take(50), "UTF-8")
         return if (provider == "GIPHY") {
             val u = "https://api.giphy.com/v1/stickers/" + (if (query.isBlank()) "trending" else "search") +
-                "?api_key=${BuildConfig.KEY_GIPHY}&limit=30&rating=g" + (if (query.isBlank()) "" else "&q=$q&lang=$lang")
+                "?api_key=${com.dskmusic.vidgrid.settings.ApiKeys.get("GIPHY")}&limit=30&rating=g" + (if (query.isBlank()) "" else "&q=$q&lang=$lang")
             val data = JSONObject(String(bytes(u))).optJSONArray("data") ?: return emptyList()
             (0 until data.length()).mapNotNull { i ->
                 try {
@@ -87,7 +87,7 @@ object StickerApi {
                 } catch (_: Exception) { null }
             }
         } else {
-            val u = "https://api.klipy.com/api/v1/${BuildConfig.KEY_KLIPY}/stickers/" + (if (query.isBlank()) "trending" else "search") +
+            val u = "https://api.klipy.com/api/v1/${com.dskmusic.vidgrid.settings.ApiKeys.get("KLIPY")}/stickers/" + (if (query.isBlank()) "trending" else "search") +
                 "?page=1&per_page=30&customer_id=vidgrid-user&locale=${if (lang == "es") "es" else "us"}&content_filter=high" + (if (query.isBlank()) "" else "&q=$q")
             val data = JSONObject(String(bytes(u))).optJSONObject("data")?.optJSONArray("data") ?: return emptyList()
             (0 until data.length()).mapNotNull { i ->
@@ -132,4 +132,5 @@ object EmojiSearch {
         return if (t.isEmpty()) emptyList() else data.filter { (e, k) -> k.contains(t) || e == t }.map { it.first }
     }
 }
+
 

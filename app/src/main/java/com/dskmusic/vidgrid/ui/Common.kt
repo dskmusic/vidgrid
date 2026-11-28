@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.composed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -199,6 +201,25 @@ fun AppTitle(fontSize: androidx.compose.ui.unit.TextUnit, modifier: Modifier = M
             ),
         )
     }
+}
+
+
+
+/** Scroll vertical con un pequeño "rebote" al entrar (baja un poco y vuelve) para que el usuario sepa que hay más contenido. */
+fun Modifier.hintedScroll(once: BooleanArray? = null, enabled: Boolean = true): Modifier = this.composed {
+    val st = androidx.compose.foundation.rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(700)
+        // Una sola vez por pantalla ([once]) y nunca con el panel minimizado ([enabled] = false).
+        if (!enabled || once?.get(0) == true) return@LaunchedEffect
+        if (st.maxValue > 40) {
+            once?.set(0, true)
+            val d = (st.maxValue / 2).coerceIn(40, 120)
+            st.animateScrollTo(d, androidx.compose.animation.core.tween(320))
+            st.animateScrollTo(0, androidx.compose.animation.core.tween(380))
+        }
+    }
+    this.verticalScroll(st)
 }
 
 

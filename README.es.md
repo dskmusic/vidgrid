@@ -28,7 +28,7 @@
 
 ## Compilar
 Abre la carpeta en Android Studio y pulsa ▶, o ejecuta `./gradlew assembleDebug`.
-`local.properties` lo genera el IDE (`sdk.dir`). Las claves de API opcionales van en `local.properties` (mira `local.properties.example`); ese archivo nunca se sube.
+`local.properties` lo genera el IDE (`sdk.dir`). Las claves de API opcionales van en `local.properties` (mira `local.properties.example`); ese archivo nunca se sube. Sin claves la app funciona igual; el usuario puede poner las suyas en Ajustes → Claves de API.
 
 ## Release
 GitHub → Actions → **Build release APK** → Run workflow. Compila un APK firmado (secretos `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) y lo publica como `VidGrid.apk`.
@@ -38,6 +38,7 @@ Kotlin + Jetpack Compose (Material 3), MVVM. `ui` pantallas · `camera` guías y
 
 ## Licencia
 Apache 2.0 — mira [LICENSE](LICENSE) y [NOTICE](NOTICE). Hecho con ❤️ por [DSK](https://www.dskmusic.com/dsk_dev_redirect.php) · dskmusicapps@gmail.com
+
 
 
 

@@ -53,6 +53,21 @@ class Nav(initial: Screen) {
 }
 
 class MainActivity : ComponentActivity() {
+    /** Aplica el idioma elegido en Ajustes (automático = el del sistema). */
+    override fun attachBaseContext(base: android.content.Context) {
+        val lang = base.getSharedPreferences("vidgrid", MODE_PRIVATE).getInt("lang", 0)
+        if (lang == 0) {
+            java.util.Locale.setDefault(android.content.res.Resources.getSystem().configuration.locales[0])
+            super.attachBaseContext(base)
+            return
+        }
+        val loc = java.util.Locale(if (lang == 1) "es" else "en")
+        java.util.Locale.setDefault(loc)
+        val cfg = android.content.res.Configuration(base.resources.configuration)
+        cfg.setLocale(loc)
+        super.attachBaseContext(base.createConfigurationContext(cfg))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -106,6 +121,7 @@ private fun Root() {
         }
     }
 }
+
 
 
 

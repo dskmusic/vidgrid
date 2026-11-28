@@ -13,6 +13,7 @@ import java.io.File
 class Prefs(ctx: Context) {
     private val sp = ctx.getSharedPreferences("vidgrid", Context.MODE_PRIVATE)
 
+    private val _lang = mutableIntStateOf(sp.getInt("lang", 0))             // 0 automático (idioma del sistema), 1 español, 2 inglés
     private val _theme = mutableIntStateOf(sp.getInt("theme", 0))            // 0 auto, 1 claro, 2 oscuro, 3 OLED
     private val _accent = mutableIntStateOf(sp.getInt("accent", 0xFF7C4DFF.toInt()))
     private val _countdown = mutableIntStateOf(sp.getInt("countdown", 3))
@@ -22,6 +23,7 @@ class Prefs(ctx: Context) {
     private val _bitrate = mutableIntStateOf(sp.getInt("bitrate", 8))          // Mbps
     private val _recents = mutableStateOf(sp.getString("recents", "")!!.split(',').mapNotNull { it.toLongOrNull()?.toInt() })
 
+    var lang: Int get() = _lang.intValue; set(v) { _lang.intValue = v; sp.edit().putInt("lang", v).apply() }
     var theme: Int get() = _theme.intValue; set(v) { _theme.intValue = v; sp.edit().putInt("theme", v).apply() }
     var accent: Int get() = _accent.intValue; set(v) { _accent.intValue = v; sp.edit().putInt("accent", v).apply() }
     var countdown: Int get() = _countdown.intValue; set(v) { _countdown.intValue = v; sp.edit().putInt("countdown", v).apply() }
@@ -29,6 +31,12 @@ class Prefs(ctx: Context) {
     var tutorialDone: Boolean get() = _tutorial.value; set(v) { _tutorial.value = v; sp.edit().putBoolean("tutorialDone", v).apply() }
     var exportRes: Int get() = _exportRes.intValue; set(v) { _exportRes.intValue = v; sp.edit().putInt("exportRes", v).apply() }
     var bitrate: Int get() = _bitrate.intValue; set(v) { _bitrate.intValue = v; sp.edit().putInt("bitrate", v).apply() }
+    private val _apiVer = mutableIntStateOf(0)
+    /** Cambia cada vez que se edita una clave de API (para refrescar la pantalla de Ajustes). */
+    val apiVersion: Int get() = _apiVer.intValue
+    /** Clave de API puesta por el usuario ("" = usar la de compilación, si la hay). */
+    fun apiKey(name: String): String = sp.getString("api_" + name.lowercase(), "") ?: ""
+    fun setApiKey(name: String, v: String) { sp.edit().putString("api_" + name.lowercase(), v.trim()).apply(); _apiVer.intValue++ }
     val recents: List<Int> get() = _recents.value
 
     fun addRecent(c: Int) {
@@ -67,5 +75,7 @@ class PresetStore(ctx: Context) {
     fun save(name: String, s: Style) = write(user().filter { it.name != name } + NamedStyle(name, s))
     fun delete(name: String) = write(user().filter { it.name != name })
 }
+
+
 
 
