@@ -11,6 +11,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -139,8 +146,14 @@ fun HomeScreen(vm: EditorViewModel, nav: Nav) {
                 },
             )
         },
-        floatingActionButton = {
-            if (projects.isNotEmpty()) ExtendedFloatingActionButton(onClick = { nav.push(Screen.New) }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(stringResource(R.string.new_project)) })
+        bottomBar = {
+            if (projects.isNotEmpty()) Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilledTonalButton({ manager = true }, Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.view_all) + " (${projects.size})")
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.padding(start = 8.dp))
+                }
+                Button({ nav.push(Screen.New) }, Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Text("  " + stringResource(R.string.new_project)) }
+            }
         },
     ) { pad ->
         if (loaded && projects.isEmpty()) {
@@ -154,19 +167,13 @@ fun HomeScreen(vm: EditorViewModel, nav: Nav) {
             }
             LazyVerticalGrid(
                 GridCells.Adaptive(150.dp), Modifier.fillMaxSize().padding(pad), state = gridState,
-                contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 96.dp),
+                contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.recent_projects), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
                 items(projects.take(4), key = { it.id }) { p -> ProjectCard(p, actions) }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Button({ manager = true }, Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                        Text(stringResource(R.string.view_all) + " (${projects.size})")
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.padding(start = 8.dp))
-                    }
-                }
             }
         }
     }
@@ -175,6 +182,7 @@ fun HomeScreen(vm: EditorViewModel, nav: Nav) {
         projects, trash, actions, onClose = { manager = false },
         onRestore = { p -> scope.launch(Dispatchers.IO) { store.restore(p.id); reloadKey++ } },
         onPurge = { p -> scope.launch(Dispatchers.IO) { store.purge(p?.id); reloadKey++ } },
+        onTrashMany = { l -> scope.launch(Dispatchers.IO) { l.forEach { store.moveToTrash(it.id) }; reloadKey++ } },
     )
 
     rename?.let { p ->
@@ -266,15 +274,23 @@ fun AttributionFooter(modifier: Modifier = Modifier) {
     )
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ProjectCard(p: Project, a: ProjectActions) {
+private fun ProjectCard(p: Project, a: ProjectActions, selecting: Boolean = false, isSel: Boolean = false, onToggle: (() -> Unit)? = null) {
     val thumb by produceState<ImageBitmap?>(null, p.modified) {
         value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(VidGridApp.store.thumb(p.id).path)?.asImageBitmap() }
     }
     var menu by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().clickable { a.onOpen(p) }) {
+    Card(
+        Modifier.fillMaxWidth().then(if (isSel) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier)
+            .combinedClickable(onLongClick = onToggle, onClick = { if (selecting) onToggle?.invoke() else a.onOpen(p) }),
+    ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Color(0xFF15151B)), contentAlignment = Alignment.Center) {
             thumb?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+            if (onToggle != null && selecting) Icon(
+                if (isSel) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null,
+                Modifier.align(Alignment.TopStart).padding(6.dp), tint = if (isSel) MaterialTheme.colorScheme.primary else Color.White,
+            )
         }
         Row(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -300,8 +316,10 @@ private fun ProjectCard(p: Project, a: ProjectActions) {
 @Composable
 private fun ProjectManager(
     projects: List<Project>, trash: List<Pair<Project, Int>>, a: ProjectActions,
-    onClose: () -> Unit, onRestore: (Project) -> Unit, onPurge: (Project?) -> Unit,
+    onClose: () -> Unit, onRestore: (Project) -> Unit, onPurge: (Project?) -> Unit, onTrashMany: (List<Project>) -> Unit,
 ) {
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var trashAsk by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var sort by remember { mutableIntStateOf(0) }
     var trashView by remember { mutableStateOf(false) }
@@ -313,7 +331,12 @@ private fun ProjectManager(
     Dialog({ if (trashView) trashView = false else onClose() }, DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.systemBarsPadding()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selected.isNotEmpty() && !trashView) Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton({ selected = emptySet() }) { Icon(Icons.Default.Close, null) }
+                    Text("${selected.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    IconButton({ selected = projects.map { it.id }.toSet() }) { Icon(Icons.Default.SelectAll, null) }
+                    IconButton({ trashAsk = true }) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) }
+                } else Row(verticalAlignment = Alignment.CenterVertically) {
                     BackButton { if (trashView) trashView = false else onClose() }
                     Text(stringResource(if (trashView) R.string.trash else R.string.projects_manager), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     if (trashView && trash.isNotEmpty()) TextButton({ emptyAsk = true }) { Text(stringResource(R.string.trash_empty)) }
@@ -352,11 +375,23 @@ private fun ProjectManager(
                     LazyVerticalGrid(
                         GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 24.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) { items(shown, key = { it.id }) { p -> ProjectCard(p, a) } }
+                    ) {
+                        items(shown, key = { it.id }) { p ->
+                            val toggle = { selected = if (p.id in selected) selected - p.id else selected + p.id }
+                            ProjectCard(p, a, selected.isNotEmpty(), p.id in selected, toggle)
+                        }
+                    }
                 }
             }
         }
     }
+    if (trashAsk) AlertDialog(
+        onDismissRequest = { trashAsk = false },
+        title = { Text(stringResource(R.string.delete)) },
+        text = { Text(stringResource(R.string.delete_selected_confirm, selected.size)) },
+        confirmButton = { TextButton({ onTrashMany(projects.filter { it.id in selected }); selected = emptySet(); trashAsk = false }) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton({ trashAsk = false }) { Text(stringResource(R.string.cancel)) } },
+    )
     purgeAsk?.let { p ->
         AlertDialog(
             onDismissRequest = { purgeAsk = null },
@@ -376,6 +411,7 @@ private fun ProjectManager(
         )
     }
 }
+
 
 
 

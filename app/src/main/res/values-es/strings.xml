@@ -315,7 +315,7 @@
     <string name="lang_auto">Automático</string>
     <string name="add_content_title">Añadir contenido</string>
     <string name="from_gallery">Galería (foto, vídeo o GIF)</string>
-    <string name="from_online">Online (fotos, vectores, vídeos, memes…)</string>
+    <string name="from_online">Online (fotos, vectores, vídeos…)</string>
     <string name="online_photos">Fotos</string>
     <string name="online_illustrations">Ilustraciones</string>
     <string name="online_vectors">Vectores</string>
@@ -339,7 +339,12 @@
     <string name="api_save">Guardar</string>
     <string name="anim_section">Animaciones</string>
     <string name="delete_overlay_confirm">¿Borrar este elemento?</string>
+    <string name="delete_selected_confirm">¿Mover %1$d proyectos a la papelera?</string>
+    <string name="help_ideas_t">Ideas y casos prácticos</string>
+    <string name="help_ideas_b">🎸 Dúos y bandas: graba a cada miembro (o cada instrumento) en su celda mientras oyes a los demás. Añade una pantalla de título y compártelo como un solo vídeo.\n\n🎤 Coros y armonías: canta tú todas las voces, una celda por voz, y ajusta después el volumen de cada una.\n\n💃 Baile y retos de fitness: compara el mismo movimiento lado a lado, o monta un “antes / después” en dos celdas.\n\n🎓 Tutoriales y clases: las manos en una celda, la pantalla o el resultado en otra, y emojis o flechas desde Decora.\n\n👨‍👩‍👧 Felicitaciones de familia y amigos: una celda por persona, con intro de cumpleaños y un “gracias” al final. Ideal para regalos y mensajes a distancia.\n\n🌍 Resúmenes de viajes y eventos: mezcla clips, fotos y GIFs de distintos días o personas en una sola cuadrícula.\n\n😂 Memes y reacciones: tu reacción en una celda y un meme o GIF de la biblioteca online en la otra.\n\n🛍️ Productos y redes sociales: compara variantes, enseña antes y después, o llena una cuadrícula 9:16 para Reels, TikTok y Shorts.\n\n💡 Consejo: empieza con el proyecto demo, prueba un preset en Diseño y usa el dado para descubrir estilos que no se te habrían ocurrido.</string>
 </resources>
+
+
 
 
 

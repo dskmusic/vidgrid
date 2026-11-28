@@ -324,7 +324,7 @@
     <string name="lang_auto">Automatic</string>
     <string name="add_content_title">Add content</string>
     <string name="from_gallery">Gallery (photo, video or GIF)</string>
-    <string name="from_online">Online (photos, vectors, videos, memes…)</string>
+    <string name="from_online">Online (photos, vectors, videos…)</string>
     <string name="online_photos">Photos</string>
     <string name="online_illustrations">Illustrations</string>
     <string name="online_vectors">Vectors</string>
@@ -348,7 +348,12 @@
     <string name="api_save">Save</string>
     <string name="anim_section">Animations</string>
     <string name="delete_overlay_confirm">Delete this item?</string>
+    <string name="delete_selected_confirm">Move %1$d projects to the trash?</string>
+    <string name="help_ideas_t">Ideas and practical uses</string>
+    <string name="help_ideas_b">🎸 Music duets and bands: record each member (or each instrument) in its own cell while hearing the others. Add a title card and share it as one video.\n\n🎤 Choirs and harmonies: sing every voice yourself, one cell per voice, then mix their volumes.\n\n💃 Dance and fitness challenges: compare the same move side by side, or build a “before / after” in two cells.\n\n🎓 Tutorials and lessons: show the hands in one cell, the screen or the result in another, and add emoji or arrows from Decora.\n\n👨‍👩‍👧 Family and friends greetings: one cell per person, with a birthday intro and a “thank you” outro. Perfect for gifts and long-distance messages.\n\n🌍 Travel and event recaps: mix clips, photos and GIFs from different days or people in a single grid.\n\n😂 Memes and reactions: your reaction in one cell and a meme or GIF from the online library in the other.\n\n🛍️ Products and social posts: compare variants, show before and after, or fill a 9:16 grid for Reels, TikTok and Shorts.\n\n💡 Tip: start with the demo project, try a preset in Design, and use the dice to discover styles you would not think of.</string>
 </resources>
+
+
 
 
 

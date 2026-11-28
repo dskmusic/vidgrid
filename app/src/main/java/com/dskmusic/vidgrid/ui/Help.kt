@@ -36,6 +36,7 @@ import com.dskmusic.vidgrid.Screen
 
 private val topics = listOf(
     R.string.help1_t to R.string.help1_b,
+    R.string.help_ideas_t to R.string.help_ideas_b,
     R.string.help2_t to R.string.help2_b,
     R.string.help3_t to R.string.help3_b,
     R.string.help4_t to R.string.help4_b,
@@ -90,6 +91,7 @@ private fun HelpCard(title: String, body: String, startOpen: Boolean) {
         }
     }
 }
+
 
 
 

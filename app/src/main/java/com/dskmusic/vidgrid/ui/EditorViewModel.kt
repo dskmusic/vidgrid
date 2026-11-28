@@ -132,13 +132,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                 store.cleanup(s)
                 if (wantThumb) {
                     try {
-                        if (shot != null && MediaUtil.meanLuma(shot) > 30f) {
-                            val w = 360
-                            val sc = android.graphics.Bitmap.createScaledBitmap(shot, w, (w * shot.height / shot.width.toFloat()).toInt().coerceAtLeast(1), true)
-                            java.io.FileOutputStream(store.thumb(s.id)).use { sc.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, it) }
-                        } else {
-                            MediaUtil.makeThumb(s, store.mediaDir(s.id), store.thumb(s.id))
-                        }
+                        MediaUtil.makeThumb(s, store.mediaDir(s.id), store.thumb(s.id))
                     } catch (_: Exception) {}
                 }
             }
@@ -232,6 +226,8 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         it.copy(cells = l)
     }
 }
+
+
 
 
 
