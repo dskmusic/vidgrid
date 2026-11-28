@@ -31,7 +31,6 @@ fun MusicSection(vm: EditorViewModel, p: Project) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.importMusic(slot[0], it) } }
     fun pick(s: Int) { slot[0] = s; picker.launch(arrayOf("audio/*")) }
 
-    Section(R.string.music)
     ChipRow(listOf(stringResource(R.string.music_general), stringResource(R.string.music_per_section)), p.musicMode) { m -> vm.edit { it.copy(musicMode = m) } }
     LabeledSlider(stringResource(R.string.cells_volume), p.cellsVol, 0f..1.5f, "${(p.cellsVol * 100).toInt()}%") { v -> vm.edit("cellsVol") { it.copy(cellsVol = v) } }
     if (p.musicMode == 0) {
@@ -73,4 +72,5 @@ private fun MusicEditor(title: Int, m: Music, onChange: ((Music) -> Music) -> Un
         }
     }
 }
+
 

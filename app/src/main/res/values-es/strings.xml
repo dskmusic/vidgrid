@@ -337,7 +337,9 @@
     <string name="api_restore_default">Restablecer la clave incluida</string>
     <string name="api_remove">Quitar mi clave</string>
     <string name="api_save">Guardar</string>
+    <string name="anim_section">Animaciones</string>
 </resources>
+
 
 
 
