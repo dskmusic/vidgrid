@@ -88,7 +88,7 @@ private fun Root() {
             onDismissRequest = { leaveDlg = false },
             title = { androidx.compose.material3.Text(stringResource(R.string.leave_title)) },
             text = { androidx.compose.material3.Text(stringResource(R.string.leave_body)) },
-            confirmButton = { androidx.compose.material3.TextButton({ leaveDlg = false; leaveEditor() }) { androidx.compose.material3.Text(stringResource(R.string.save)) } },
+            confirmButton = { androidx.compose.material3.Button({ leaveDlg = false; leaveEditor() }) { androidx.compose.material3.Text(stringResource(R.string.save)) } },
             dismissButton = {
                 Row {
                     androidx.compose.material3.TextButton({ leaveDlg = false; vm.close(discard = true) { nav.home() } }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)) { androidx.compose.material3.Text(stringResource(R.string.dont_save)) }
@@ -121,6 +121,7 @@ private fun Root() {
         }
     }
 }
+
 
 
 
