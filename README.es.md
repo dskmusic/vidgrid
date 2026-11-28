@@ -5,7 +5,7 @@
 [English](README.md)
 
 ## Funciones
-- Mosaicos de 2 a 4 celdas (6 experimental) en muchos diseños y relaciones de aspecto (9:16, 1:1, 16:9, 4:5).
+- Mosaicos de 2 a 4 celdas (6 experimental) en muchos diseños y relaciones de aspecto (9:16, 1:1, 16:9, 21:9).
 - **Grabación sincronizada:** las demás celdas se reproducen como guía (vídeo y/o sonido) con cuenta atrás y offset de sincronización por celda para la latencia Bluetooth.
 - Edición por celda: recorte, zoom y desplazamiento, voltear, girar, velocidad, volumen, filtros GLSL en vivo y ajustes.
 - Diseño: fondo sólido / degradado / imagen, bordes, esquinas redondeadas, separación, sombra o glow, animaciones de entrada, presets de estilo guardables y un dado de estilo aleatorio.
@@ -14,6 +14,17 @@
 - Exportación a MP4 (H.264/AAC, 720p/1080p, 30 fps) en `Movies/VidGrid`, en segundo plano con notificación.
 - Proyectos con autoguardado, miniaturas, duplicar / renombrar / papelera y administrador completo.
 - Español / inglés, temas claro / oscuro / OLED y color de acento personalizable. Sin anuncios ni rastreo.
+
+## Capturas
+<p align="center">
+  <img src="docs/screenshots/01_home.jpg" width="180" />
+  <img src="docs/screenshots/02_new_project.jpg" width="180" />
+  <img src="docs/screenshots/03_design.jpg" width="180" />
+  <img src="docs/screenshots/04_decor.jpg" width="180" />
+  <img src="docs/screenshots/05_extras.jpg" width="180" />
+  <img src="docs/screenshots/06_shapes.jpg" width="180" />
+  <img src="docs/screenshots/07_stickers.jpg" width="180" />
+</p>
 
 ## Compilar
 Abre la carpeta en Android Studio y pulsa ▶, o ejecuta `./gradlew assembleDebug`.
@@ -27,4 +38,6 @@ Kotlin + Jetpack Compose (Material 3), MVVM. `ui` pantallas · `camera` guías y
 
 ## Licencia
 Apache 2.0 — mira [LICENSE](LICENSE) y [NOTICE](NOTICE). Hecho con ❤️ por [DSK](https://www.dskmusic.com/dsk_dev_redirect.php) · dskmusicapps@gmail.com
+
+
 

@@ -29,7 +29,6 @@ prompt_*.md
 prompt_*.txt
 icono.png
 HTML/
-docs/
 
 # Scripts personales (gradlew.bat sí se sube)
 subir_cambios.bat

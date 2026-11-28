@@ -5,7 +5,7 @@
 [Español](README.es.md)
 
 ## Features
-- 2–4 cell mosaics (6 experimental) in many layouts and aspect ratios (9:16, 1:1, 16:9, 4:5).
+- 2–4 cell mosaics (6 experimental) in many layouts and aspect ratios (9:16, 1:1, 16:9, 21:9).
 - **Synced recording:** the other cells play as a guide (video and/or sound) with countdown and a per-cell sync offset for Bluetooth latency.
 - Per-cell editing: trim, zoom/pan, flip, rotate, speed, volume, live GLSL filters and adjustments.
 - Design: solid / gradient / image backgrounds, borders, rounded corners, gaps, shadow or glow, entry animations, saveable style presets and a random-style dice.
@@ -14,6 +14,17 @@
 - Export to MP4 (H.264/AAC, 720p/1080p, 30 fps) into `Movies/VidGrid`, in the background with notification.
 - Projects with autosave, thumbnails, duplicate/rename/trash and a full project manager.
 - English / Spanish, light / dark / OLED themes and custom accent color. No ads, no tracking.
+
+## Screenshots
+<p align="center">
+  <img src="docs/screenshots/01_home.jpg" width="180" />
+  <img src="docs/screenshots/02_new_project.jpg" width="180" />
+  <img src="docs/screenshots/03_design.jpg" width="180" />
+  <img src="docs/screenshots/04_decor.jpg" width="180" />
+  <img src="docs/screenshots/05_extras.jpg" width="180" />
+  <img src="docs/screenshots/06_shapes.jpg" width="180" />
+  <img src="docs/screenshots/07_stickers.jpg" width="180" />
+</p>
 
 ## Build
 Open the folder in Android Studio and press ▶, or run `./gradlew assembleDebug`.
@@ -27,4 +38,6 @@ Kotlin + Jetpack Compose (Material 3), MVVM. `ui` screens · `camera` guides and
 
 ## License
 Apache 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Made with ❤️ by [DSK](https://www.dskmusic.com/dsk_dev_redirect.php) · dskmusicapps@gmail.com
+
+
 
