@@ -174,13 +174,15 @@ fun AppLogo(size: androidx.compose.ui.unit.Dp) {
 
 /** "VidGrid" grande + "by DSK" pequeño, con tipografía propia y un degradado que fluye por las letras. */
 @Composable
-fun AppTitle(fontSize: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier) {
-    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "title")
-    val shift by t.animateFloat(
-        0f, 1f,
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(4500, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "shift",
-    )
+fun AppTitle(fontSize: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier, animate: Boolean = true) {
+    val shift = if (animate) {
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "title")
+        t.animateFloat(
+            0f, 1f,
+            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(4500, easing = androidx.compose.animation.core.LinearEasing)),
+            label = "shift",
+        ).value
+    } else 0.3f
     val span = with(androidx.compose.ui.platform.LocalDensity.current) { fontSize.toPx() * 7f }
     val colors = listOf(Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF4081), Color(0xFFFFAB40), Color(0xFF00E5FF))
     val brush = Brush.linearGradient(colors, Offset(shift * span, 0f), Offset(shift * span + span, 0f), androidx.compose.ui.graphics.TileMode.Repeated)
@@ -221,6 +223,7 @@ fun Modifier.hintedScroll(once: BooleanArray? = null, enabled: Boolean = true): 
     }
     this.verticalScroll(st)
 }
+
 
 
 
