@@ -17,6 +17,12 @@ val appVersionCode: Int = appVersionName.split(".").map { it.filter(Char::isDigi
     .let { (it.getOrElse(0) { 0 } * 10000 + it.getOrElse(1) { 0 } * 100 + it.getOrElse(2) { 0 }).coerceAtLeast(1) }
 // Firma de release: con KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS y KEY_PASSWORD (las pone la Action) se firma con tu
 // keystore; sin ellas (compilación local) se usa la firma de depuración.
+// Claves de API de los stickers (GIPHY / KLIPY): se leen de local.properties (api.giphy=…) o de variables de entorno. Ese archivo NO se sube a Git.
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun apiKey(name: String): String = (localProps.getProperty("api.$name") ?: System.getenv("VIDGRID_API_" + name.uppercase()) ?: "").trim()
 val releaseKeystore: String? = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 
 android {
@@ -29,6 +35,8 @@ android {
         targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersionName
+        buildConfigField("String", "KEY_GIPHY", "\"${apiKey("giphy")}\"")
+        buildConfigField("String", "KEY_KLIPY", "\"${apiKey("klipy")}\"")
     }
 
     androidResources {
@@ -64,6 +72,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {
@@ -114,7 +123,9 @@ dependencies {
     implementation(libs.androidx.camera.video)
     implementation(libs.androidx.camera.view)
 
+    implementation(libs.androidx.emoji2.emojipicker)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
 }
+
 

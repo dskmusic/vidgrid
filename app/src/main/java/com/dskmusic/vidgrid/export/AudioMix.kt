@@ -4,6 +4,7 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import com.dskmusic.vidgrid.data.MusicTrack
 import com.dskmusic.vidgrid.data.Project
 import java.io.File
 import java.nio.ByteOrder
@@ -108,20 +109,43 @@ object AudioMix {
         }
     }
 
+    /** Mezcla una pista de música en su sección: en bucle si es más corta, con volumen y fundidos de entrada/salida. */
+    private fun mixTrack(out: FloatArray, total: Int, pcm: Pcm, tr: MusicTrack) {
+        val srcFrames = pcm.data.size / pcm.ch
+        if (srcFrames < 2) return
+        val from = (tr.from * RATE / 1000).toInt().coerceIn(0, total)
+        val to = (tr.to * RATE / 1000).toInt().coerceIn(from, total)
+        val ratio = pcm.rate.toDouble() / RATE
+        for (n in from until to) {
+            val sp = ((n - from) * ratio) % (srcFrames - 1)
+            val i0 = sp.toInt()
+            val fr = (sp - i0).toFloat()
+            val g = tr.music.vol * tr.fade(n * 1000L / RATE)
+            val l0 = pcm.data[i0 * pcm.ch].toFloat()
+            val l1 = pcm.data[(i0 + 1) * pcm.ch].toFloat()
+            val r0 = if (pcm.ch > 1) pcm.data[i0 * pcm.ch + 1].toFloat() else l0
+            val r1 = if (pcm.ch > 1) pcm.data[(i0 + 1) * pcm.ch + 1].toFloat() else l1
+            out[2 * n] += (l0 + (l1 - l0) * fr) * g / 32768f
+            out[2 * n + 1] += (r0 + (r1 - r0) * fr) * g / 32768f
+        }
+    }
+
     /** PCM estéreo 44.1 kHz intercalado de todo el mosaico, o null si no hay ninguna fuente de audio. */
     fun mix(p: Project, dir: File, totalMs: Long, cancelled: () -> Boolean): ShortArray? {
         val total = (totalMs * RATE / 1000).toInt()
         val out = FloatArray(total * 2)
         var any = false
         for (c in p.cells) {
-            if (!c.hasMedia || c.muted || c.volume <= 0f) continue
+            if (!c.hasMedia || c.kind != 0 || c.muted || c.volume <= 0f) continue
             val pcm = decode(File(dir, c.path!!).path, c.effStartMs * 1000, c.endMs * 1000, cancelled) ?: continue
-            mixInto(out, total, pcm, c.speed, c.volume, false, (p.introMs * RATE / 1000).toInt())
+            mixInto(out, total, pcm, c.speed, c.volume * p.cellsVol, false, (p.introMs * RATE / 1000).toInt())
             any = true
         }
-        p.musicPath?.let { m ->
-            val pcm = decode(File(dir, m).path, 0, totalMs * 1000, cancelled)
-            if (pcm != null) { mixInto(out, total, pcm, 1f, p.musicVol, true); any = true }
+        for (tr in p.musicTracks()) {
+            val m = tr.music
+            val pcm = decode(File(dir, m.path!!).path, m.startMs * 1000, m.clipEnd * 1000, cancelled) ?: continue
+            mixTrack(out, total, pcm, tr)
+            any = true
         }
         if (!any) return null
         var peak = 1f
@@ -186,4 +210,7 @@ object AudioMix {
         return EncodedAudio(outFmt ?: fmt, chunks)
     }
 }
+
+
+
 

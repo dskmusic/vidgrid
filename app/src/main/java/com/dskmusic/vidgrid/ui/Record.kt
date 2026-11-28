@@ -157,7 +157,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
     // Guías por defecto: todas las celdas con vídeo hasta el límite de decodificadores.
     LaunchedEffect(Unit) {
         var n = 0
-        p.cells.forEachIndexed { i, c -> if (i != index && c.hasMedia && n < CodecBudget.recordGuides()) { eye[i] = true; n++ } }
+        p.cells.forEachIndexed { i, c -> if (i != index && c.hasMedia && c.kind == 0 && n < CodecBudget.recordGuides()) { eye[i] = true; n++ } }
     }
     LaunchedEffect(eye.toList(), snd.toList(), visualOnly) {
         for (i in 0 until MAX_CELLS) if (i != index) guides.apply(i, eye[i], snd[i] && !visualOnly)
@@ -187,10 +187,15 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
     DisposableEffect(owner) { onDispose { try { ProcessCameraProvider.getInstance(ctx).get().unbindAll() } catch (_: Exception) {} } }
 
     // Previsualizar las guías sin grabar: todas a la vez o una a una desde su propio botón.
+    val beep = remember { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 90) }
+    DisposableEffect(beep) { onDispose { beep.release() } }
     val tileOn = remember { BooleanArray(MAX_CELLS) }
+    var stillClock by remember { mutableIntStateOf(0) }       // reinicia los GIF cuando empieza la grabación o una vista previa
+    LaunchedEffect(phase) { if (phase == 2) stillClock++ }
     var previewAll by remember { mutableStateOf(false) }
     fun togglePreviewAll() {
         previewAll = !previewAll
+        stillClock++
         guides.pauseAll(); guides.rewind()
         tileOn.fill(false)
         if (previewAll) guides.playAll()
@@ -247,7 +252,11 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
         guides.pauseAll()
         guides.rewind()
         cdJob = scope.launch {
-            for (n in cd downTo 1) { count = n; delay(1000) }
+            for (n in cd downTo 1) {
+                count = n
+                if (n <= 3) beep.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 150)   // pitidos en los últimos 3 segundos
+                delay(1000)
+            }
             count = 0
             startRec()
         }
@@ -286,7 +295,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
             var size by remember { mutableStateOf(IntSize.Zero) }
             Box(mod.aspectRatio(p.ratio).background(Color(0xFF15151B)).onSizeChanged { size = it }) {
                 if (size.width > 0) {
-                    val rects = Geometry.cellRects(p.layout, p.style, size.width.toFloat(), size.height.toFloat())
+                    val rects = Geometry.cellRects(p, size.width.toFloat(), size.height.toFloat())
                     rects.forEachIndexed { i, r ->
                         Box(
                             Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
@@ -296,6 +305,9 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
                         ) {
                             if (i == index) {
                                 AndroidView({ previewView }, Modifier.fillMaxSize())
+                            } else if (p.cells.getOrNull(i)?.let { it.hasMedia && it.kind != 0 } == true) {
+                                // Imagen o GIF: siempre visible como guía; el GIF arranca a la vez que la grabación.
+                                LocalStill(File(vm.dir, p.cells[i].path!!), p.cells[i].kind, stillClock)
                             } else if (p.cells.getOrNull(i)?.hasMedia == true) {
                                 if (eye[i]) {
                                     AndroidView(
@@ -331,7 +343,10 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // Dos filas fijas (nunca se parten): guías y cuenta atrás.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(visualOnly, { visualOnly = !visualOnly }, { Text(stringResource(R.string.visual_only), maxLines = 1, softWrap = false) }, enabled = phase == 0)
+                FilterChip(
+                    visualOnly, { visualOnly = !visualOnly }, { Text(stringResource(R.string.visual_only), maxLines = 1, softWrap = false) }, enabled = phase == 0,
+                    leadingIcon = { Icon(if (visualOnly) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(18.dp)) },
+                )
                 FilterChip(
                     previewAll, { togglePreviewAll() },
                     { Text(stringResource(if (previewAll) R.string.stop_guides else R.string.test_guides), maxLines = 1, softWrap = false) },
@@ -356,4 +371,9 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
         }
     }
 }
+
+
+
+
+
 

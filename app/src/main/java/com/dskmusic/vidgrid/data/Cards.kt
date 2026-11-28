@@ -714,7 +714,11 @@ fun randomStyle(old: Style, r: Random = Random): Style {
         radius = if (r.nextFloat() < 0.25f) 0f else r.nextInt(10, 121).toFloat(),
         shadow = r.nextInt(0, 3),
         glowColor = hsv(180f + r.nextFloat() * 40f, 0.8f, 1f),
-        anim = r.nextInt(0, 4),
-        stagger = r.nextInt(100, 401),
+        anim = r.nextInt(0, 18),
+        animLoop = if (r.nextFloat() < 0.45f) r.nextInt(1, 10) else 0,
+        animOut = if (r.nextFloat() < 0.5f) r.nextInt(1, 13) else 0,
+        animDur = r.nextInt(350, 1000),
+        stagger = r.nextInt(80, 401),
     )
 }
+

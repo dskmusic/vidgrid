@@ -11,7 +11,7 @@
 - Design: solid / gradient / image backgrounds, borders, rounded corners, gaps, shadow or glow, entry animations, saveable style presets and a random-style dice.
 - Intro and end screens with **200+ animated text templates** (categories, live previews, custom backgrounds).
 - Background music and title overlay.
-- Export to MP4 (H.264/AAC, 720p/1080p, 30 fps) into `Movies/MosaicDSK`, in the background with notification.
+- Export to MP4 (H.264/AAC, 720p/1080p, 30 fps) into `Movies/VidGrid`, in the background with notification.
 - Projects with autosave, thumbnails, duplicate/rename/trash and a full project manager.
 - English / Spanish, light / dark / OLED themes and custom accent color. No ads, no tracking.
 
@@ -27,3 +27,4 @@ Kotlin + Jetpack Compose (Material 3), MVVM. `ui` screens · `camera` guides and
 
 ## License
 Apache 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Made with ❤️ by [DSK](https://www.dskmusic.com/dsk_dev_redirect.php) · dskmusicapps@gmail.com
+

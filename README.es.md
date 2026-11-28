@@ -11,7 +11,7 @@
 - Diseño: fondo sólido / degradado / imagen, bordes, esquinas redondeadas, separación, sombra o glow, animaciones de entrada, presets de estilo guardables y un dado de estilo aleatorio.
 - Pantallas de inicio y final con **más de 200 plantillas de texto animadas** (categorías, vistas previas en vivo, fondo propio).
 - Música de fondo y título superpuesto.
-- Exportación a MP4 (H.264/AAC, 720p/1080p, 30 fps) en `Movies/MosaicDSK`, en segundo plano con notificación.
+- Exportación a MP4 (H.264/AAC, 720p/1080p, 30 fps) en `Movies/VidGrid`, en segundo plano con notificación.
 - Proyectos con autoguardado, miniaturas, duplicar / renombrar / papelera y administrador completo.
 - Español / inglés, temas claro / oscuro / OLED y color de acento personalizable. Sin anuncios ni rastreo.
 
@@ -27,3 +27,4 @@ Kotlin + Jetpack Compose (Material 3), MVVM. `ui` pantallas · `camera` guías y
 
 ## Licencia
 Apache 2.0 — mira [LICENSE](LICENSE) y [NOTICE](NOTICE). Hecho con ❤️ por [DSK](https://www.dskmusic.com/dsk_dev_redirect.php) · dskmusicapps@gmail.com
+

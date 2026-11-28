@@ -18,6 +18,7 @@ import com.dskmusic.vidgrid.data.MAX_CELLS
 import com.dskmusic.vidgrid.data.Project
 import com.dskmusic.vidgrid.render.MosaicSurfaceView
 import com.dskmusic.vidgrid.render.RenderState
+import com.dskmusic.vidgrid.render.StillFeeder
 import java.io.File
 import kotlin.math.abs
 
@@ -29,9 +30,15 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
     private val players = arrayOfNulls<ExoPlayer>(MAX_CELLS)
     private val keys = arrayOfNulls<String>(MAX_CELLS)
     private val lastFix = LongArray(MAX_CELLS)
+    // Celdas de imagen/GIF: se dibujan con Canvas en la Surface de la celda (sin ExoPlayer).
+    private val feeders = arrayOfNulls<StillFeeder>(MAX_CELLS)
+    private val fkeys = arrayOfNulls<String>(MAX_CELLS)
+    private val needDraw = BooleanArray(MAX_CELLS)
+    private val feederUsed = BooleanArray(MAX_CELLS)
     private var surfaces: Array<Surface?> = arrayOfNulls(MAX_CELLS)
-    private var music: ExoPlayer? = null
-    private var musicKey: String? = null
+    private val mp = arrayOfNulls<ExoPlayer>(4)          // 0 general, 1 intro, 2 mosaico, 3 final
+    private val mpKey = arrayOfNulls<String>(4)
+    private val mpOn = BooleanArray(4)
 
     var project: Project? = null
         private set
@@ -55,6 +62,8 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
     init {
         view.onSurfaces = { s ->
             surfaces = s
+            for (k in 0 until MAX_CELLS) needDraw[k] = true
+            project?.let { drawFeeders(it, posMs) }
             for (i in 0 until MAX_CELLS) players[i]?.setVideoSurface(s[i])
         }
     }
@@ -86,6 +95,22 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
         var over = false
         for (i in 0 until MAX_CELLS) {
             val c = p.cells.getOrNull(i)
+            if (c != null && c.hasMedia && c.kind != 0) {
+                players[i]?.release(); players[i] = null; keys[i] = null
+                val fk = "${c.path}|${c.kind}"
+                if (fkeys[i] != fk) {
+                    fkeys[i] = fk
+                    val f = StillFeeder(File(dir, c.path!!), c.kind)
+                    feeders[i] = f
+                    view.setBufferSize(i, f.bufW, f.bufH); view.setVideoSize(i, f.bufW, f.bufH); view.resetCell(i)
+                    needDraw[i] = true; feederUsed[i] = true
+                }
+                continue
+            }
+            if (feeders[i] != null) {
+                feeders[i] = null; fkeys[i] = null
+                if (feederUsed[i]) { feederUsed[i] = false; view.renewSurface(i) }
+            }
             if (c == null || !c.hasMedia) {
                 if (players[i] != null) { players[i]?.release(); players[i] = null; keys[i] = null; view.resetCell(i) }
                 continue
@@ -108,27 +133,68 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
                 pl.playWhenReady = playing && posMs >= p.introMs
             }
             pl.setPlaybackParameters(PlaybackParameters(c.speed, c.speed))   // el tono sube con la velocidad, igual que en la exportación
-            pl.volume = if (c.muted) 0f else c.volume
+            pl.volume = if (c.muted) 0f else c.volume * p.cellsVol
         }
         overBudget = over
+        drawFeeders(p, posMs)
         updateMusic(p)
         view.state = RenderState(p, dir, posMs, playing)
     }
 
-    private fun updateMusic(p: Project) {
-        val path = p.musicPath
-        if (path == null) { music?.release(); music = null; musicKey = null; return }
-        if (musicKey != path) {
-            music?.release()
-            music = ExoPlayer.Builder(ctx).build().apply {
-                repeatMode = Player.REPEAT_MODE_ALL
-                setMediaItem(MediaItem.fromUri(Uri.fromFile(File(dir, path))))
-                prepare()
-                playWhenReady = playing
-            }
-            musicKey = path
+    /** Dibuja las celdas de imagen/GIF: las fijas una vez (o al recrear superficies); los GIF en cada fotograma. */
+    private fun drawFeeders(p: Project, pos: Long) {
+        for (i in 0 until MAX_CELLS) {
+            val f = feeders[i] ?: continue
+            val sf = surfaces[i] ?: continue
+            if (f.kind != 2 && !needDraw[i]) continue
+            val c = p.cells.getOrNull(i) ?: continue
+            // El SurfaceTexture se crea después (hilo GL) y se recrea al volver a la app: sin este ajuste el búfer queda en 1×1 y la imagen sale borrosa.
+            view.setBufferSize(i, f.bufW, f.bufH)
+            f.draw(sf, c.effStartMs + (local(p, pos) * c.speed).toLong())
+            needDraw[i] = false
         }
-        music?.volume = p.musicVol
+    }
+
+    private fun updateMusic(p: Project) {
+        val tracks = p.musicTracks().associateBy { it.slot }
+        for (slot in 0..3) {
+            val tr = tracks[slot]
+            if (tr == null) { mp[slot]?.release(); mp[slot] = null; mpKey[slot] = null; continue }
+            val m = tr.music
+            val key = "${m.path}|${m.startMs}|${m.clipEnd}"
+            if (mpKey[slot] != key) {
+                mp[slot]?.release()
+                val clip = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(m.startMs).setEndPositionMs(m.clipEnd.coerceAtLeast(m.startMs + 500)).build()
+                mp[slot] = ExoPlayer.Builder(ctx).build().apply {
+                    repeatMode = Player.REPEAT_MODE_ALL
+                    setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(File(dir, m.path!!))).setClippingConfiguration(clip).build())
+                    prepare()
+                    playWhenReady = false
+                }
+                mpKey[slot] = key
+                mpOn[slot] = false
+            }
+        }
+        musicApply(p, posMs)
+    }
+
+    /** Arranca/para cada pista según su sección y aplica volumen y fundidos. */
+    private fun musicApply(p: Project, pos: Long) {
+        for (tr in p.musicTracks()) {
+            val pl = mp[tr.slot] ?: continue
+            val inside = pos >= tr.from && pos < tr.to
+            val want = playing && inside
+            if (want != mpOn[tr.slot]) { mpOn[tr.slot] = want; pl.playWhenReady = want }
+            pl.volume = tr.music.vol * tr.fade(pos)
+        }
+    }
+
+    private fun musicSeek(p: Project, pos: Long) {
+        for (tr in p.musicTracks()) {
+            val pl = mp[tr.slot] ?: continue
+            pl.seekTo(((pos - tr.from).coerceAtLeast(0L)) % tr.music.clipLen)
+        }
+        musicApply(p, pos)
     }
 
     fun play() {
@@ -138,14 +204,14 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
         baseMs = posMs; baseT = SystemClock.elapsedRealtime()
         cellsRun = posMs >= p.introMs
         players.forEach { it?.playWhenReady = cellsRun }
-        music?.playWhenReady = true
+        musicApply(p, posMs)
         view.state = RenderState(p, dir, posMs, true)
     }
 
     fun pause() {
         playing = false
         players.forEach { it?.playWhenReady = false }
-        music?.playWhenReady = false
+        project?.let { musicApply(it, posMs) }
         project?.let { view.state = RenderState(it, dir, posMs, false) }
     }
 
@@ -160,8 +226,9 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
             players[i]?.seekTo((local(p, posMs) * c.speed).toLong())
         }
         cellsRun = posMs >= p.introMs
+        drawFeeders(p, posMs)
         if (playing) players.forEach { it?.playWhenReady = cellsRun }
-        music?.seekTo(posMs)
+        musicSeek(p, posMs)
         view.state = RenderState(p, dir, posMs, playing)
     }
 
@@ -178,14 +245,16 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
             return
         }
         posMs = pos
+        musicApply(p, pos)
+        drawFeeders(p, pos)
         // Al terminar la intro arrancan los vídeos de las celdas.
         if (!cellsRun && pos >= p.introMs) { cellsRun = true; players.forEach { it?.playWhenReady = true } }
         val lpos = local(p, pos)
         for (i in 0 until MAX_CELLS) {
             val pl = players[i] ?: continue
             val c = p.cells.getOrNull(i) ?: continue
-            if (pl.playbackState == Player.STATE_READY && pl.isPlaying && now - lastFix[i] > 1000 &&
-                cellsRun && abs(pl.currentPosition - lpos * c.speed) > 250 && lpos * c.speed < c.endMs - c.effStartMs - 300
+            if (pl.playbackState == Player.STATE_READY && pl.isPlaying && now - lastFix[i] > 3000 &&
+                cellsRun && abs(pl.currentPosition - lpos * c.speed) > 600 && lpos * c.speed < c.endMs - c.effStartMs - 300
             ) {
                 lastFix[i] = now
                 pl.seekTo((lpos * c.speed).toLong())
@@ -197,7 +266,11 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
     fun release() {
         view.onSurfaces = null
         players.forEachIndexed { i, p -> p?.release(); players[i] = null }
-        music?.release(); music = null
+        for (k in 0..3) { mp[k]?.release(); mp[k] = null }
     }
 }
+
+
+
+
 

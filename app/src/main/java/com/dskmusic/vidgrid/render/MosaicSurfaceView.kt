@@ -82,6 +82,25 @@ class MosaicSurfaceView(ctx: Context) : GLSurfaceView(ctx) {
         }
     }
 
+    /** Tamaño del búfer de la celda (para las celdas de imagen/GIF que se dibujan con Canvas). */
+    fun setBufferSize(i: Int, w: Int, h: Int) {
+        sts[i]?.setDefaultBufferSize(w, h)
+    }
+
+    /** Crea una Surface nueva para la celda (tras usarla con Canvas no puede volver a recibir un vídeo). */
+    fun renewSurface(i: Int) {
+        queueEvent {
+            surfaces[i]?.release(); sts[i]?.release()
+            val st = SurfaceTexture(gl.oesTex[i])
+            st.setOnFrameAvailableListener { frame[i].set(true) }
+            sts[i] = st
+            surfaces[i] = Surface(st)
+            gl.has[i] = false
+            val copy = surfaces.copyOf()
+            post { onSurfaces?.invoke(copy) }
+        }
+    }
+
     fun setVideoSize(i: Int, vw: Int, vh: Int) {
         gl.vw[i] = vw; gl.vh[i] = vh
     }
@@ -92,4 +111,5 @@ class MosaicSurfaceView(ctx: Context) : GLSurfaceView(ctx) {
         frame[i].set(false)
     }
 }
+
 

@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -109,6 +110,17 @@ fun HomeScreen(vm: EditorViewModel, nav: Nav) {
     val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
     BackHandler { exitDlg = true }
 
+    var demoBusy by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val startDemo = {
+        demoBusy = true
+        scope.launch {
+            val p = withContext(Dispatchers.IO) { com.dskmusic.vidgrid.data.Demo.create(ctx, store) }
+            demoBusy = false
+            if (p != null) { vm.open(p.id); nav.push(Screen.Editor) }
+        }
+        Unit
+    }
     val actions = ProjectActions(
         onOpen = { p -> manager = false; vm.open(p.id); nav.push(Screen.Editor) },
         onRename = { rename = it },
@@ -130,15 +142,10 @@ fun HomeScreen(vm: EditorViewModel, nav: Nav) {
             if (projects.isNotEmpty()) ExtendedFloatingActionButton(onClick = { nav.push(Screen.New) }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(stringResource(R.string.new_project)) })
         },
     ) { pad ->
-        if (loaded && projects.isEmpty() && trash.isEmpty()) {
-            EmptyHome(Modifier.padding(pad), onNew = { nav.push(Screen.New) }, onHelp = { nav.push(Screen.Help) })
-        } else if (loaded && projects.isEmpty()) {
-            Column(Modifier.padding(pad)) {
-                EmptyHome(Modifier.weight(1f), onNew = { nav.push(Screen.New) }, onHelp = { nav.push(Screen.Help) })
-                OutlinedButton({ manager = true }, Modifier.fillMaxWidth().padding(16.dp)) { Icon(Icons.Default.Delete, null); Text("  " + stringResource(R.string.trash) + " (${trash.size})") }
-            }
+        if (loaded && projects.isEmpty()) {
+            EmptyHome(Modifier.padding(pad), demoBusy, onNew = { nav.push(Screen.New) }, onDemo = startDemo, onHelp = { nav.push(Screen.Help) })
         } else {
-            // Solo los 3 más recientes; el resto, en el administrador.
+            // Solo los 4 más recientes; el resto, en el administrador.
             LazyVerticalGrid(
                 GridCells.Adaptive(150.dp), Modifier.fillMaxSize().padding(pad),
                 contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 96.dp),
@@ -147,7 +154,7 @@ fun HomeScreen(vm: EditorViewModel, nav: Nav) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.recent_projects), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
-                items(projects.take(3), key = { it.id }) { p -> ProjectCard(p, actions) }
+                items(projects.take(4), key = { it.id }) { p -> ProjectCard(p, actions) }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Button({ manager = true }, Modifier.fillMaxWidth().padding(top = 4.dp)) {
                         Text(stringResource(R.string.view_all) + " (${projects.size})")
@@ -198,7 +205,7 @@ class ProjectActions(val onOpen: (Project) -> Unit, val onRename: (Project) -> U
 
 /** Pantalla inicial vacía: mosaico animado, mensaje de bienvenida, botón grande y ventajas de la app. */
 @Composable
-private fun EmptyHome(modifier: Modifier, onNew: () -> Unit, onHelp: () -> Unit) {
+private fun EmptyHome(modifier: Modifier, busy: Boolean, onNew: () -> Unit, onDemo: () -> Unit, onHelp: () -> Unit) {
     val t = rememberInfiniteTransition(label = "empty")
     val pulse by t.animateFloat(0.92f, 1.04f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "pulse")
     val cols = listOf(
@@ -221,16 +228,36 @@ private fun EmptyHome(modifier: Modifier, onNew: () -> Unit, onHelp: () -> Unit)
             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Button(onNew, Modifier.padding(top = 24.dp).fillMaxWidth(0.8f)) { Icon(Icons.Default.Add, null); Text("  " + stringResource(R.string.new_project)) }
-        Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(R.string.feat_sync, R.string.feat_filters, R.string.feat_export).forEach { r ->
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(top = 20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(R.string.feat_sync, R.string.feat_filters).forEach { r ->
                 Text(
                     stringResource(r), Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 12.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false,
                 )
             }
         }
-        TextButton(onHelp, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.how_it_works)) }
+        OutlinedButton(onDemo, Modifier.padding(top = 10.dp).fillMaxWidth(0.8f), enabled = !busy) {
+            if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("✨  " + stringResource(R.string.view_demo))
+        }
+        TextButton(onHelp, Modifier.padding(top = 4.dp)) { Text(stringResource(R.string.how_it_works)) }
+        Box(Modifier.weight(1f, fill = false).padding(top = 24.dp)) { AttributionFooter() }
     }
+}
+
+/** "Made with ❤️ by DSK" con el enlace a la web, al pie de la pantalla principal. */
+@Composable
+fun AttributionFooter(modifier: Modifier = Modifier) {
+    val link = MaterialTheme.colorScheme.primary
+    val made = stringResource(R.string.made_with)
+    Text(
+        androidx.compose.ui.text.buildAnnotatedString {
+            append(made); append(" ")
+            withLink(androidx.compose.ui.text.LinkAnnotation.Url("https://www.dskmusic.com/dsk_dev_redirect.php", androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = link, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)))) { append("DSK") }
+        },
+        modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -343,3 +370,8 @@ private fun ProjectManager(
         )
     }
 }
+
+
+
+
+

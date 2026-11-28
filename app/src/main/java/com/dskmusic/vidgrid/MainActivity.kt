@@ -76,7 +76,7 @@ private fun Root() {
             confirmButton = { androidx.compose.material3.TextButton({ leaveDlg = false; leaveEditor() }) { androidx.compose.material3.Text(stringResource(R.string.save)) } },
             dismissButton = {
                 Row {
-                    androidx.compose.material3.TextButton({ leaveDlg = false; vm.close(discard = true) { nav.home() } }) { androidx.compose.material3.Text(stringResource(R.string.dont_save)) }
+                    androidx.compose.material3.TextButton({ leaveDlg = false; vm.close(discard = true) { nav.home() } }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)) { androidx.compose.material3.Text(stringResource(R.string.dont_save)) }
                     androidx.compose.material3.TextButton({ leaveDlg = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) }
                 }
             },
@@ -93,7 +93,7 @@ private fun Root() {
         when (val s = nav.current) {
             Screen.Home -> HomeScreen(vm, nav)
             Screen.Settings -> SettingsScreen(nav)
-            Screen.Help -> HelpScreen(nav)
+            Screen.Help -> HelpScreen(vm, nav)
             Screen.Tutorial -> TutorialScreen(onDone = {
                 VidGridApp.prefs.tutorialDone = true
                 if (nav.stack.size > 1) nav.pop() else nav.replace(Screen.Home)
@@ -106,6 +106,9 @@ private fun Root() {
         }
     }
 }
+
+
+
 
 
 

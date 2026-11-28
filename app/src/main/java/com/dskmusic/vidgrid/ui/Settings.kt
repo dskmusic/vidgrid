@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -91,7 +92,6 @@ fun SettingsScreen(nav: Nav) {
             OutlinedButton({ nav.push(Screen.Tutorial) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.replay_tutorial)) }
             HorizontalDivider()
             Section(R.string.about)
-            Section(R.string.about)
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val link = MaterialTheme.colorScheme.primary
                 val made = stringResource(R.string.made_with)
@@ -109,7 +109,7 @@ fun SettingsScreen(nav: Nav) {
                     IconButton({
                         ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:dskmusicapps@gmail.com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }) { Icon(Icons.Default.Email, "dskmusicapps@gmail.com", tint = link) }
-                    Text("dskmusicapps@gmail.com", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconButton({ ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.dskmusic.com/dsk_dev_redirect.php")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Icon(Icons.Default.Language, "DSK", tint = link) }
                 }
             }
             Box(Modifier.height(24.dp))

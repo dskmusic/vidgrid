@@ -88,9 +88,15 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
     LaunchedEffect(vm.error) { vm.error?.let { Toast.makeText(ctx, ctx.getString(it), Toast.LENGTH_LONG).show(); vm.error = null } }
     var tab by remember { mutableIntStateOf(0) }
     var sel by remember { mutableIntStateOf(-1) }
+    var selOv by remember { mutableStateOf<String?>(null) }     // elemento (emoji/forma/sticker) seleccionado
+    var picker by remember { mutableStateOf(false) }
+    var scope by remember { mutableIntStateOf(-1) }               // ámbito de Decora: -1 general, >= 0 una celda
+    var free by remember { mutableStateOf(false) }                // colocación libre de celdas
     var panelState by remember { mutableIntStateOf(1) }      // 0 minimizado, 1 normal, 2 maximizado
     var full by remember { mutableStateOf(false) }           // vista previa a pantalla completa
     BackHandler(full) { full = false }
+    // Atrás deshace la navegación: primero vuelve a la pestaña Celdas y después sale del editor.
+    BackHandler(!full && tab != 0) { tab = 0 }
 
     // Importar vídeo desde el botón de una celda.
     val importTarget = remember { intArrayOf(-1) }
@@ -100,7 +106,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
     val actions = remember {
         CellActions(
             onRecord = { nav.push(Screen.Record(it, true)) },
-            onImport = { importTarget[0] = it; pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+            onImport = { importTarget[0] = it; pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
             onEdit = { nav.push(Screen.CellEdit(it)) },
             onClear = { i -> vm.editCell(i) { Cell() } },
             onDuplicate = { i ->
@@ -110,15 +116,17 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
                 else vm.editCell(target) { cur.cells[i] }
             },
             onMute = { i -> vm.editCell(i) { it.copy(muted = !it.muted) } },
+            onDecorate = { i -> scope = i; tab = 2; picker = true },
         )
     }
 
     val preview: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize()) {
             FitBox(p.ratio, Modifier.fillMaxSize().padding(8.dp)) { mod ->
-                MosaicPreview(m, p, p.ratio, mod) { rects, _ ->
+                MosaicPreview(m, p, p.ratio, mod) { rects, size ->
                     // Las celdas solo se seleccionan/mueven/graban en la pestaña Celdas.
-                    if (tab == 0 && !full) CellOverlay(p, rects, sel, actions, onTap = { sel = if (sel == it) -1 else it }, onSwap = { a, b -> vm.swapCells(a, b); sel = b })
+                    if (tab == 2 && !full) OverlayEditLayer(vm, scope, rects, size, selOv) { selOv = it }
+                    if (tab == 0 && !full) CellOverlay(p, rects, size, sel, actions, free, onRect = { i, rc -> vm.setCellRect(i, rc) }, onTap = { sel = if (sel == it && !free) -1 else it }, onSwap = { a, b -> vm.swapCells(a, b); sel = b })
                 }
             }
             // Dado: estilo aleatorio, fuera del lienzo, encima del contador de tiempo (se puede deshacer y guardar como preset).
@@ -141,8 +149,10 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PrimaryTabRow(tab, Modifier.weight(1f)) {
-                    listOf(R.string.tab_cells, R.string.tab_design, R.string.tab_extras).forEachIndexed { i, r ->
-                        Tab(tab == i, { tab = i; if (panelState == 0) panelState = 1 }, text = { Text(stringResource(r), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) })
+                    listOf(R.string.tab_cells, R.string.tab_design, R.string.tab_decor, R.string.tab_extras).forEachIndexed { i, r ->
+                        Tab(tab == i, { tab = i; if (panelState == 0) panelState = 1 }) {
+                            Text(stringResource(r), Modifier.padding(vertical = 14.dp), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
                 // Maximizar / minimizar el panel.
@@ -153,17 +163,31 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
                 when (tab) {
                     0 -> {
                         if (m.player.overBudget) Text(stringResource(R.string.over_budget), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        Text(stringResource(R.string.cells_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(if (free) R.string.free_hint else R.string.cells_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.free_layout), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                            androidx.compose.material3.Switch(free, { free = it })
+                        }
+                        if (free) {
+                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                androidx.compose.material3.OutlinedButton({ if (sel >= 0) vm.bringToFront(sel) }, enabled = sel >= 0) { Text(stringResource(R.string.to_front)) }
+                                androidx.compose.material3.OutlinedButton({ if (sel >= 0) vm.sendToBack(sel) }, enabled = sel >= 0) { Text(stringResource(R.string.to_back)) }
+                                androidx.compose.material3.OutlinedButton({ vm.resetLayout() }) { Text(stringResource(R.string.reset_layout)) }
+                            }
+                        }
                         // Aviso: celdas mucho más cortas que el resto (se quedan congeladas en el último fotograma).
                         val shortOnes = p.cells.withIndex().filter { it.value.hasMedia && it.value.lenMs < p.contentMs * 0.6 }.map { it.index + 1 }
                         if (shortOnes.isNotEmpty()) Text(stringResource(R.string.short_warn, shortOnes.joinToString(", ")), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
                     }
                     1 -> DesignPanel(vm)
+                    2 -> StickersPanel(vm, p, scope, { scope = it }, selOv, { selOv = it }) { picker = true }
                     else -> ExtrasPanel(vm) { which -> m.player.pause(); m.player.seek(if (which == 0) 1L else p.introMs + p.contentMs + 1) }
                 }
             }
         }
     }
+
+    if (picker) OverlayPicker(vm.dir, { picker = false }) { o -> vm.addOverlay(scope, o); selOv = o.id; picker = false }
 
     Scaffold(
         topBar = {
@@ -184,9 +208,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
         // Con el teclado abierto el panel ocupa todo el espacio libre sobre él (así no tapa los campos de texto).
         val imeVisible = WindowInsets.isImeVisible
         BoxWithConstraints(Modifier.padding(pad).imePadding().fillMaxSize()) {
-            if (imeVisible && !full) {
-                panel()
-            } else if (maxWidth > maxHeight) {
+            if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
                 Row(Modifier.fillMaxSize()) {
                     Column(Modifier.weight(1f).fillMaxHeight()) { Box(Modifier.weight(1f)) { preview() }; transport() }
                     if (!full) {
@@ -196,7 +218,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
                 }
             } else if (full) {
                 Column(Modifier.fillMaxSize()) { Box(Modifier.weight(1f)) { preview() }; transport() }
-            } else if (panelState == 0) {
+            } else if (panelState == 0 && !imeVisible) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) { preview() }
                     transport()
@@ -204,7 +226,8 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
                 }
             } else {
                 // En la pestaña Celdas el panel casi no hace falta: el mosaico ocupa todo el espacio.
-                val pw = if (panelState == 2) 0.22f else if (tab == 0) 0.80f else 0.52f
+                // Con el teclado abierto la vista previa se encoge al mínimo (sin cambiar la estructura: así no se pierde el estado del panel).
+                val pw = if (imeVisible) 0.0001f else if (panelState == 2) 0.22f else if (tab == 0) 0.80f else 0.52f
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(pw)) { preview() }
                     transport()
@@ -214,6 +237,12 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
         }
     }
 }
+
+
+
+
+
+
 
 
 

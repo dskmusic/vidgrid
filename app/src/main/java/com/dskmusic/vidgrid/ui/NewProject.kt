@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -64,7 +67,8 @@ fun NewProjectScreen(vm: EditorViewModel, nav: Nav) {
     var name by remember { mutableStateOf("") }
     val defName = stringResource(R.string.default_name)
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.new_project)) }, navigationIcon = { BackButton { nav.pop() } }) }) { pad ->
-        Column(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.padding(pad).fillMaxSize()) {
+          Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.project_name)) }, placeholder = { Text(defName) })
             Text(stringResource(R.string.aspect), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,14 +79,14 @@ fun NewProjectScreen(vm: EditorViewModel, nav: Nav) {
             if (layout.experimental) {
                 Text(stringResource(R.string.experimental_warn), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            Box(Modifier.weight(1f))
+          }
             Button(
                 onClick = {
                     val p = VidGridApp.store.create(name.ifBlank { defName }, aspect, layout)
                     vm.open(p.id)
                     nav.replace(Screen.Editor)
                 },
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(16.dp),
             ) { Text(stringResource(R.string.create)) }
         }
     }
@@ -91,7 +95,7 @@ fun NewProjectScreen(vm: EditorViewModel, nav: Nav) {
 /** Selector de diseño: cada icono tiene la forma del aspecto elegido, para ver cómo quedará el mosaico. */
 @Composable
 fun LayoutGrid(selected: LayoutDef, ratio: Float, onPick: (LayoutDef) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Layouts.all.forEach { l ->
             val sel = l.id == selected.id
             Column(
@@ -106,3 +110,5 @@ fun LayoutGrid(selected: LayoutDef, ratio: Float, onPick: (LayoutDef) -> Unit) {
         }
     }
 }
+
+

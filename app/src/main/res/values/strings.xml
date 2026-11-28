@@ -131,7 +131,7 @@
     <string name="perm_body">VidGrid records each cell with your camera and microphone, only while you are on this screen. Nothing leaves your device.</string>
     <string name="grant">Grant access</string>
     <string name="headphones_tip">Tip: use headphones so the other cells\' sound is not captured by the microphone.</string>
-    <string name="visual_only">Visual guide only</string>
+    <string name="visual_only">Mute all</string>
     <string name="guide_limit">This device can play only %1$d guide(s) while recording.</string>
     <string name="err_camera">The camera is unavailable or in use by another app.</string>
     <string name="err_space">Not enough free storage space.</string>
@@ -144,7 +144,7 @@
     <string name="export_failed">Export failed</string>
     <string name="export_cancelled">Export cancelled.</string>
     <string name="export_bg_hint">You can leave this screen; the export continues in the background.</string>
-    <string name="saved_in">Saved in Movies/MosaicDSK</string>
+    <string name="saved_in">Saved in Movies/VidGrid</string>
     <string name="resolution">Resolution</string>
     <string name="bitrate">Bitrate</string>
     <string name="start_export">Start export</string>
@@ -175,7 +175,7 @@
     <string name="tut4_t">Make it yours</string>
     <string name="tut4_b">Backgrounds, borders, rounded corners, glow, animations, music and a title. Save your styles as presets.</string>
     <string name="tut5_t">Export and share</string>
-    <string name="tut5_b">Export an MP4 up to 1080p to Movies/MosaicDSK and share it anywhere.</string>
+    <string name="tut5_b">Export an MP4 up to 1080p to Movies/VidGrid and share it anywhere.</string>
 
     <!-- Help -->
     <string name="help">Help</string>
@@ -184,7 +184,7 @@
     <string name="help1_t">🎬 The basics</string>
     <string name="help1_b">1. Tap “New project”, pick a layout (2 to 4 cells, 6 is experimental) and an aspect ratio (9:16 for stories, 1:1, 16:9 or 4:5).\n2. Tap each cell to record it with the camera or import a video.\n3. Style it, then tap the download arrow to export an MP4.</string>
     <string name="help2_t">🎙️ Record in sync</string>
-    <string name="help2_b">When you record a cell, the other cells play as a guide so you can sing, dance or react in time.\n• 👁 eye: show that cell as a guide.\n• 🔊 speaker: hear its sound (use headphones!).\n• “Visual guide only” mutes all guides.\n• Countdown: 0, 3, 5 or 10 seconds before it starts.\n• Sync offset: if you use Bluetooth headphones the guide arrives late. Raise the offset until your recording lines up.\nThe recording stops by itself when the guides end, or tap the button.\n• Tap ▶ on a guide (or “Preview guides”) to watch the videos before recording.\n⏱ Total length: the longest video sets the length of the whole mosaic, and shorter ones freeze on their last frame. Because a recording ends when the guides end, the first video you record normally fixes the duration for the rest.</string>
+    <string name="help2_b">When you record a cell, the other cells play as a guide so you can sing, dance or react in time.\n• 👁 eye: show that cell as a guide.\n• 🔊 speaker: hear its sound (use headphones!).\n• “Mute all” silences every guide (off by default).\n• Countdown: 0, 3, 5 or 10 seconds before it starts.\n• Sync offset: if you use Bluetooth headphones the guide arrives late. Raise the offset until your recording lines up.\nThe recording stops by itself when the guides end, or tap the button.\n• Tap ▶ on a guide (or “Preview guides”) to watch the videos before recording.\n⏱ Total length: the longest video sets the length of the whole mosaic, and shorter ones freeze on their last frame. Because a recording ends when the guides end, the first video you record normally fixes the duration for the rest.</string>
     <string name="help3_t">✂️ Edit a cell</string>
     <string name="help3_b">Select a cell and tap “Edit cell”.\n• Trim: drag the handles on the strip. Use ±10/100 ms for fine tuning.\n• Frame: pinch to zoom and drag the preview to reposition. Flip and rotate.\n• Audio: speed 0.5x/1x/2x, volume, mute and sync offset.\n• Filters: B&amp;W, sepia, vintage, glitch/VHS… live. “Apply to all” copies the look to every cell.</string>
     <string name="help4_t">🎨 Design</string>
@@ -192,7 +192,7 @@
     <string name="help5_t">🎵 Music and title</string>
     <string name="help5_b">In Extras you can add background music (it loops and you can set its volume) and a title with colour, size, font and position.</string>
     <string name="help6_t">📤 Export and share</string>
-    <string name="help6_b">Tap the download arrow, choose 720p or 1080p and a bitrate, and start. It keeps working in the background with a notification. The video is saved in Movies/MosaicDSK and you can share it right away.</string>
+    <string name="help6_b">Tap the download arrow, choose 720p or 1080p and a bitrate, and start. It keeps working in the background with a notification. The video is saved in Movies/VidGrid and you can share it right away.</string>
     <string name="help7_t">💡 Tips</string>
     <string name="help7_b">• Long-press a cell in the preview and drag it onto another to swap them.\n• Videos in the mosaic with different lengths: the shorter ones freeze on their last frame.\n• Too many cells on an older phone? Try fewer cells or 720p.\n• You can replay the intro tutorial any time with the button below.</string>
     <string name="intro_card">Intro screen</string>
@@ -238,7 +238,7 @@
     <string name="save">Save</string>
     <string name="dont_save">Don\'t save</string>
     <string name="saved">Saved</string>
-    <string name="home_empty_title">Create your first video mosaic</string>
+    <string name="home_empty_title">Create your first VidGrid</string>
     <string name="home_empty_body">Record each cell while the others play, add filters and styles, and export an MP4 ready to share.</string>
     <string name="feat_sync">Synced recording</string>
     <string name="feat_filters">Live filters</string>
@@ -265,7 +265,74 @@
     <string name="replay">Replay</string>
     <string name="no_empty_cell">There is no empty cell to duplicate into.</string>
     <string name="short_warn">⚠ Cell(s) %1$s are much shorter than the rest and will freeze on their last frame.</string>
+    <string name="view_demo">View a demo project</string>
+    <string name="filters_for">Filters for: %1$s</string>
+    <string name="music_general">One track</string>
+    <string name="music_per_section">Per section</string>
+    <string name="music_general_track">Music for the whole video</string>
+    <string name="music_intro">Intro music</string>
+    <string name="music_main">Mosaic music</string>
+    <string name="music_outro">End screen music</string>
+    <string name="cells_volume">Cells volume (all)</string>
+    <string name="trim_music">Trim</string>
+    <string name="auto_fade">Automatic fades</string>
+    <string name="fade_in">Fade in</string>
+    <string name="fade_out">Fade out</string>
+    <string name="anim_entry">Entry animation</string>
+    <string name="anim_loop">Loop animation</string>
+    <string name="anim_exit">Exit animation</string>
+    <string name="anim_duration">Animation duration</string>
+    <string name="choose">Choose</string>
+    <string-array name="anim_in_names"><item>None</item><item>Fade</item><item>Slide up</item><item>Zoom in</item><item>Slide down</item><item>Slide left</item><item>Slide right</item><item>Zoom out</item><item>Pop</item><item>Bounce</item><item>Spin</item><item>Flip</item><item>Wipe →</item><item>Wipe ↓</item><item>Drop</item><item>Swing</item><item>Elastic</item><item>Slam</item></string-array>
+    <string-array name="anim_loop_names"><item>None</item><item>Pulse</item><item>Float</item><item>Wobble</item><item>Sway</item><item>Heartbeat</item><item>Spin</item><item>Jelly</item><item>Shake</item><item>Hop</item></string-array>
+    <string-array name="anim_out_names"><item>None</item><item>Fade</item><item>Zoom out</item><item>Grow</item><item>Slide down</item><item>Slide up</item><item>Slide left</item><item>Slide right</item><item>Shrink</item><item>Spin out</item><item>Flip</item><item>Wipe</item><item>Drop</item></string-array>
+    <string name="still_duration">Duration in the mosaic</string>
+    <string name="kind_image">Still image</string>
+    <string name="kind_gif">Animated GIF</string>
+    <string name="no_audio_still">Images and GIFs have no audio.</string>
+    <string name="tab_stickers">Stickers</string>
+    <string name="add_overlay">Add emoji, shape or sticker</string>
+    <string name="overlay_hint">Add emojis, vector shapes and animated stickers on top of your mosaic.</string>
+    <string name="overlay_select">Tap an item on the preview to edit it.</string>
+    <string name="overlay_gesture_hint">Drag to move · pinch to resize and rotate.</string>
+    <string name="rotation">Rotation</string>
+    <string name="appears_at">Appears at</string>
+    <string name="disappears_at">Disappears at</string>
+    <string name="tab_emojis">Emojis</string>
+    <string name="tab_shapes">Shapes</string>
+    <string name="tab_stickers_net">Stickers</string>
+    <string name="search_hint">Search (cat, heart, star…)</string>
+    <string name="no_results">No results.</string>
+    <string name="loading">Loading…</string>
+    <string name="stickers_no_key">Animated stickers need GIPHY/KLIPY API keys. They are only included in builds made locally in Android Studio (keys in local.properties), not in the GitHub release.</string>
+    <string name="help10_t">🖼️ Photos, GIFs and stickers</string>
+    <string name="help10_b">Cells accept videos, still images and animated GIFs (Import in a cell). In the Stickers tab add emojis, 900+ vector shapes and animated stickers (GIPHY/KLIPY, only in local builds). Drag to move, pinch to resize and rotate, and set when each one appears and its animations.</string>
+    <string name="help11_t">🎬 Animations and music</string>
+    <string name="help11_b">In Design choose entry, loop and exit animations for the cells (every option plays live in the list). In Extras add one music track or independent tracks for the intro, mosaic and end screen, with trim and automatic or manual fades, plus a general cells volume.</string>
+    <string name="tab_decor">Decor</string>
+    <string name="delete_preset_confirm">Delete the preset “%1$s”?</string>
+    <string name="scope_general">General</string>
+    <string name="scope_cell">Cell %1$d</string>
+    <string name="overlay_hint_cell">Decorations placed here stay inside this cell.</string>
+    <string name="free_layout">Free layout</string>
+    <string name="free_hint">Drag a cell to move it, pinch to resize. Cells can overlap: choose which one goes on top.</string>
+    <string name="to_front">Bring to front</string>
+    <string name="to_back">Send to back</string>
+    <string name="reset_layout">Reset layout</string>
+    <string name="create_demo">Create a demo project</string>
 </resources>
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

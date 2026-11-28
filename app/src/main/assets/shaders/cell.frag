@@ -21,6 +21,8 @@ uniform vec4 uBorderColor;
 uniform vec4 uGlow;        // rgb + alpha
 uniform vec2 uGlowP;       // tamaño px, desplazamiento vertical px (hacia abajo)
 uniform float uAlpha;
+uniform float uRotRad;     // giro de la celda
+uniform vec2 uReveal;      // fracción visible en x (izq→der) e y (arriba→abajo)
 
 float sdBox(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
@@ -42,6 +44,13 @@ vec2 toVideo(vec2 q) {
 
 void main() {
     vec2 p = (vUv - 0.5) * uQuadPx;
+    if (uRotRad != 0.0) {
+        float cr = cos(uRotRad);
+        float sr = sin(uRotRad);
+        p = vec2(cr * p.x + sr * p.y, -sr * p.x + cr * p.y);
+    }
+    vec2 c0 = p / uCellPx + 0.5;
+    if (c0.x > uReveal.x || (1.0 - c0.y) > uReveal.y) { gl_FragColor = vec4(0.0); return; }
     float r = min(uRadius, min(uCellPx.x, uCellPx.y) * 0.5);
     float d = sdBox(p, uCellPx * 0.5, r);
     float aa = 1.0 - smoothstep(-0.75, 0.75, d);
@@ -119,3 +128,4 @@ void main() {
     vec3 rgb = (col * aa + uGlow.rgb * gl * (1.0 - aa)) / max(a, 0.0001);
     gl_FragColor = vec4(rgb, a * uAlpha);
 }
+
