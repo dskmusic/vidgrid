@@ -27,6 +27,15 @@ import kotlin.math.max
 import kotlin.math.min
 
 object Geometry {
+    /** Rectángulos de las celdas teniendo en cuenta la posición libre de cada una (si la tiene). */
+    fun cellRects(p: Project, w: Float, h: Float): List<RectF> =
+        cellRects(p.layout, p.style, w, h).mapIndexed { i, r ->
+            p.cells.getOrNull(i)?.rect?.takeIf { it.size == 4 }?.let { RectF(it[0] * w, it[1] * h, it[2] * w, it[3] * h) } ?: r
+        }
+
+    /** Orden de dibujo: de abajo (z menor) a arriba. */
+    fun order(p: Project): List<Int> = p.cells.indices.sortedBy { p.cells[it].z }
+
     /** Rectángulos de las celdas en píxeles (y hacia abajo) aplicando margen exterior y separación. */
     fun cellRects(layoutId: String, s: Style, w: Float, h: Float): List<RectF> {
         val m = s.margin * w / 1000f
@@ -122,6 +131,7 @@ class MosaicGl(private val ctx: Context) {
         }
         bgKey = null; bgTex = 0; titleKey = null; titleTex = 0
         cardTex.clear()
+        ovCache.clear()
     }
 
     private fun u(prog: Int, n: String) = locs.getOrPut("$prog:$n") { GLES20.glGetUniformLocation(prog, n) }
@@ -157,9 +167,16 @@ class MosaicGl(private val ctx: Context) {
         if (p.outroMs > 0 && timeMs >= outroStart && (animate || timeMs > outroStart)) { drawCard(p.outro, p, dir, timeMs - outroStart, animate, fw, fh); return }
         val t = (timeMs - intro).coerceAtLeast(0L)
         drawBackground(p.style, dir, fw, fh)
-        val rects = Geometry.cellRects(p.layout, p.style, fw, fh)
-        for (i in rects.indices) drawCell(i, p.cells.getOrNull(i) ?: Cell(), rects[i], p.style, fw, fh, t, animate)
+        val rects = Geometry.cellRects(p, fw, fh)
+        for (i in Geometry.order(p)) {
+            if (i !in rects.indices) continue
+            val cell = p.cells.getOrNull(i) ?: Cell()
+            drawCell(i, cell, rects[i], p.style, fw, fh, t, animate, rects.size, p.contentMs)
+            // Decoraciones de esta celda: recortadas a su rectángulo.
+            if (cell.overlays.isNotEmpty()) drawOverlayList(cell.overlays, dir, t, animate, fw, fh, rects[i].left, rects[i].top, rects[i].width(), rects[i].height(), p.contentMs, rects[i])
+        }
         drawTitle(p, fw, fh)
+        drawOverlays(p, dir, t, animate, fw, fh)
     }
 
     private fun drawBackground(s: Style, dir: File, w: Float, h: Float) {
@@ -223,20 +240,25 @@ class MosaicGl(private val ctx: Context) {
         return true
     }
 
-    private fun drawCell(i: Int, c: Cell, r: RectF, s: Style, w: Float, h: Float, tMs: Long, animate: Boolean) {
-        val an = entryAnim(s, i, tMs, animate)
-        if (an[0] <= 0.001f) return
-        val sw = r.width() * an[1]
-        val sh = r.height() * an[1]
-        val cx = r.centerX()
-        val cy = r.centerY() + an[2] * h
+    private fun drawCell(i: Int, c: Cell, r: RectF, s: Style, w: Float, h: Float, tMs: Long, animate: Boolean, count: Int, contentMs: Long) {
+        val an = CellAnim.pose(s, i, count, tMs, contentMs, animate)
+        if (an.alpha <= 0.001f) return
+        val sw = r.width() * an.sx
+        val sh = r.height() * an.sy
+        val cx = r.centerX() + an.dx * w
+        val cy = r.centerY() + an.dy * h
         val glowSz = when (s.shadow) { 1 -> w * 0.025f; 2 -> w * 0.035f; else -> 0f }
         val glowOff = if (s.shadow == 1) w * 0.008f else 0f
         val pad = glowSz + glowOff + 2f
         val pr = cellProg
         GLES20.glUseProgram(pr)
-        setRect(pr, cx - sw / 2 - pad, cy - sh / 2 - pad, cx + sw / 2 + pad, cy + sh / 2 + pad, w, h)
-        GLES20.glUniform2f(u(pr, "uQuadPx"), sw + 2 * pad, sh + 2 * pad)
+        // Con giro el quad debe contener la diagonal de la celda.
+        val qw = if (an.rot != 0f) kotlin.math.hypot(sw, sh) + 2 * pad else sw + 2 * pad
+        val qh = if (an.rot != 0f) qw else sh + 2 * pad
+        setRect(pr, cx - qw / 2, cy - qh / 2, cx + qw / 2, cy + qh / 2, w, h)
+        GLES20.glUniform2f(u(pr, "uQuadPx"), qw, qh)
+        GLES20.glUniform1f(u(pr, "uRotRad"), an.rot)
+        GLES20.glUniform2f(u(pr, "uReveal"), an.rx, an.ry)
         GLES20.glUniform2f(u(pr, "uCellPx"), sw, sh)
 
         val odd = c.rot % 2 == 1
@@ -256,7 +278,7 @@ class MosaicGl(private val ctx: Context) {
         GLES20.glUniform1f(u(pr, "uTime"), tMs / 1000f)
         GLES20.glUniform1f(u(pr, "uHas"), if (has[i] && c.hasMedia) 1f else 0f)
         GLES20.glUniform2f(u(pr, "uTexel"), 1f / vww, 1f / vhh)
-        GLES20.glUniform1f(u(pr, "uRadius"), s.radius * w / 1000f * an[1])
+        GLES20.glUniform1f(u(pr, "uRadius"), s.radius * w / 1000f * min(an.sx, an.sy))
         val bw = if (c.borderOverride) c.borderW else s.border
         val bc = if (c.borderOverride) c.borderColor else s.borderColor
         GLES20.glUniform1f(u(pr, "uBorder"), bw * w / 1000f)
@@ -267,7 +289,7 @@ class MosaicGl(private val ctx: Context) {
             else -> GLES20.glUniform4f(u(pr, "uGlow"), 0f, 0f, 0f, 0f)
         }
         GLES20.glUniform2f(u(pr, "uGlowP"), max(glowSz, 1f), glowOff)
-        GLES20.glUniform1f(u(pr, "uAlpha"), an[0])
+        GLES20.glUniform1f(u(pr, "uAlpha"), an.alpha)
 
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex[i])
@@ -386,4 +408,138 @@ class MosaicGl(private val ctx: Context) {
             GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         }
     }
+    // ---------------- Emojis, formas y stickers ----------------
+    private class OvTex(val id: Int, val w: Int, val h: Int, val movie: android.graphics.Movie?, val frame: Bitmap?, var key: Long = -1, val nat: Bitmap? = null)
+    private val ovCache = HashMap<String, OvTex>()
+
+    private fun ovTex(o: com.dskmusic.vidgrid.data.Overlay, px: Int, dir: File, tMs: Long): OvTex? {
+        val key = "${o.kind}|${o.content}|${o.color}|$px"
+        var e = ovCache[key]
+        if (e == null) {
+            if (ovCache.size > 60) { GLES20.glDeleteTextures(ovCache.size, ovCache.values.map { it.id }.toIntArray(), 0); ovCache.clear() }
+            val made: Triple<Bitmap, android.graphics.Movie?, Boolean>? = when (o.kind) {
+                0 -> {
+                    val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+                    val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = px * 0.78f; textAlign = Paint.Align.CENTER }
+                    val fm = pt.fontMetrics
+                    Canvas(b).drawText(o.content, px / 2f, px / 2f - (fm.ascent + fm.descent) / 2f, pt)
+                    Triple(b, null, false)
+                }
+                1 -> {
+                    val it = com.dskmusic.vidgrid.data.ShapeLib.byId(ctx, o.content) ?: return null
+                    val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+                    val path = androidx.core.graphics.PathParser.createPathFromPathData(it.d)
+                    val bounds = RectF(); path.computeBounds(bounds, true)
+                    val pad = px * 0.08f
+                    val sc = (px - 2 * pad) / max(bounds.width(), bounds.height()).coerceAtLeast(0.001f)
+                    val mtx = android.graphics.Matrix().apply {
+                        postTranslate(-bounds.centerX(), -bounds.centerY()); postScale(sc, sc); postTranslate(px / 2f, px / 2f)
+                    }
+                    path.transform(mtx)
+                    val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = o.color
+                        if (it.stroke > 0f) { style = Paint.Style.STROKE; strokeWidth = it.stroke * sc; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND } else style = Paint.Style.FILL
+                    }
+                    Canvas(b).drawPath(path, pt)
+                    Triple(b, null, false)
+                }
+                else -> {
+                    val f = File(dir, o.content)
+                    if (f.extension.equals("gif", true)) {
+                        val mv = android.graphics.Movie.decodeFile(f.path) ?: return null
+                        val s = px.toFloat() / max(mv.width(), mv.height()).coerceAtLeast(1)
+                        Triple(Bitmap.createBitmap(max(2, (mv.width() * s).toInt()), max(2, (mv.height() * s).toInt()), Bitmap.Config.ARGB_8888), mv, true)
+                    } else {
+                        val b0 = com.dskmusic.vidgrid.data.MediaUtil.loadBitmap(f, px) ?: return null
+                        // Si la imagen es más pequeña que el tamaño pedido se amplía (suavizada) para que el elemento crezca de verdad.
+                        val big = max(b0.width, b0.height)
+                        val b = if (big in 1 until px) Bitmap.createScaledBitmap(b0, max(2, b0.width * px / big), max(2, b0.height * px / big), true) else b0
+                        Triple(b, null, false)
+                    }
+                }
+            }
+            if (made == null) return null
+            val (bmp, mv, animated) = made
+            e = OvTex(newTex(bmp), bmp.width, bmp.height, mv, if (animated) bmp else null, -1, if (animated && mv != null) Bitmap.createBitmap(max(1, mv.width()), max(1, mv.height()), Bitmap.Config.ARGB_8888) else null)
+            if (!animated) bmp.recycle()
+            ovCache[key] = e
+        }
+        // GIF: se redibuja el fotograma que toca (cada ~40 ms) y se vuelve a subir a la textura.
+        val mv = e.movie
+        val fb = e.frame
+        if (mv != null && fb != null) {
+            val k = (tMs - o.startMs) / 40
+            if (k != e.key) {
+                e.key = k
+                fb.eraseColor(0)
+                mv.setTime(((tMs - o.startMs).coerceAtLeast(0) % max(1, mv.duration())).toInt())
+                val nat = e.nat
+                if (nat != null) {
+                    nat.eraseColor(0)
+                    mv.draw(Canvas(nat), 0f, 0f)
+                    Canvas(fb).drawBitmap(nat, null, android.graphics.Rect(0, 0, fb.width, fb.height), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+                }
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, e.id)
+                GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, fb, 0)
+            }
+        }
+        return e
+    }
+
+    private fun drawOverlays(p: Project, dir: File, tMs: Long, animate: Boolean, w: Float, h: Float) {
+        if (p.overlays.isNotEmpty()) drawOverlayList(p.overlays, dir, tMs, animate, w, h, 0f, 0f, w, h, p.contentMs, null)
+    }
+
+    /**
+     * Dibuja una lista de decoraciones dentro de la caja (ox, oy, ow, oh) en píxeles; con [clip] se recortan a ese rectángulo
+     * (decoraciones de una celda). Las posiciones y tamaños de cada elemento son relativos a la caja.
+     */
+    private fun drawOverlayList(list: List<com.dskmusic.vidgrid.data.Overlay>, dir: File, tMs: Long, animate: Boolean, w: Float, h: Float, ox: Float, oy: Float, ow: Float, oh: Float, contentMs: Long, clip: RectF?) {
+        for (o in list) {
+            val end = if (o.endMs > 0) o.endMs else contentMs
+            if (animate && (tMs < o.startMs || tMs >= end)) continue
+            val px = (o.size * min(ow, oh)).toInt().coerceIn(24, 1024)
+            val tex = try { ovTex(o, px, dir, tMs) } catch (_: Throwable) { null } ?: continue
+            val st = Style(anim = o.animIn, animLoop = o.animLoop, animOut = o.animOut, animDur = 600, stagger = 0)
+            val ps = CellAnim.pose(st, 0, 1, tMs - o.startMs, end - o.startMs, animate)
+            if (ps.alpha <= 0.002f) continue
+            val qw = tex.w * ps.sx
+            val qh = tex.h * ps.sy
+            val cx = ox + o.x * ow + ps.dx * ow
+            val cy = oy + o.y * oh + ps.dy * oh
+            GLES20.glUseProgram(flatProg)
+            setRect(flatProg, cx - qw / 2, cy - qh / 2, cx + qw / 2, cy + qh / 2, w, h)
+            val rot = -(Math.toRadians(o.rot.toDouble()).toFloat() + ps.rot)   // positivo = sentido horario, como el gesto
+            GLES20.glUniform1f(u(flatProg, "uRot"), rot)
+            GLES20.glUniform1f(u(flatProg, "uAspect"), w / h)
+            GLES20.glUniform1f(u(flatProg, "uAlpha"), ps.alpha)
+            // Recorte: el de la celda (si lo hay) y el de la revelación de la animación.
+            var sl = clip?.left ?: 0f
+            var st2 = clip?.top ?: 0f
+            var sr = clip?.right ?: w
+            var sb = clip?.bottom ?: h
+            if (ps.rx < 1f || ps.ry < 1f) {
+                sl = max(sl, cx - qw / 2); st2 = max(st2, cy - qh / 2)
+                sr = min(sr, cx - qw / 2 + qw * ps.rx); sb = min(sb, cy - qh / 2 + qh * ps.ry)
+            }
+            val scissor = clip != null || ps.rx < 1f || ps.ry < 1f
+            if (scissor) {
+                GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
+                GLES20.glScissor(sl.toInt(), (h - sb).toInt(), max(0, (sr - sl).toInt() + 1), max(0, (sb - st2).toInt() + 1))
+            }
+            GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex.id)
+            GLES20.glUniform1i(u(flatProg, "uMode"), 2)
+            GLES20.glUniform2f(u(flatProg, "uCrop"), if (o.flip) -1f else 1f, 1f)
+            GLES20.glUniform1i(u(flatProg, "uImg"), 1)
+            strip(flatProg)
+            GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        }
+        GLES20.glUseProgram(flatProg)
+        GLES20.glUniform1f(u(flatProg, "uRot"), 0f)
+    }
 }
+

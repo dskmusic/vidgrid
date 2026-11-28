@@ -125,7 +125,7 @@
     <string name="perm_body">VidGrid graba cada celda con tu cámara y micrófono, solo mientras estás en esta pantalla. Nada sale de tu dispositivo.</string>
     <string name="grant">Conceder acceso</string>
     <string name="headphones_tip">Consejo: usa auriculares para que el micrófono no capte el sonido de las demás celdas.</string>
-    <string name="visual_only">Solo guía visual</string>
+    <string name="visual_only">Silenciar todo</string>
     <string name="guide_limit">Este dispositivo solo puede reproducir %1$d guía(s) mientras graba.</string>
     <string name="err_camera">La cámara no está disponible o la está usando otra app.</string>
     <string name="err_space">No hay suficiente espacio libre.</string>
@@ -137,7 +137,7 @@
     <string name="export_failed">La exportación ha fallado</string>
     <string name="export_cancelled">Exportación cancelada.</string>
     <string name="export_bg_hint">Puedes salir de esta pantalla; la exportación continúa en segundo plano.</string>
-    <string name="saved_in">Guardado en Movies/MosaicDSK</string>
+    <string name="saved_in">Guardado en Movies/VidGrid</string>
     <string name="resolution">Resolución</string>
     <string name="bitrate">Bitrate</string>
     <string name="start_export">Iniciar exportación</string>
@@ -166,7 +166,7 @@
     <string name="tut4_t">Hazlo tuyo</string>
     <string name="tut4_b">Fondos, bordes, esquinas redondeadas, glow, animaciones, música y un título. Guarda tus estilos como presets.</string>
     <string name="tut5_t">Exporta y comparte</string>
-    <string name="tut5_b">Exporta un MP4 de hasta 1080p a Movies/MosaicDSK y compártelo donde quieras.</string>
+    <string name="tut5_b">Exporta un MP4 de hasta 1080p a Movies/VidGrid y compártelo donde quieras.</string>
 
     <!-- Ayuda -->
     <string name="help">Ayuda</string>
@@ -175,7 +175,7 @@
     <string name="help1_t">🎬 Lo básico</string>
     <string name="help1_b">1. Toca “Nuevo proyecto”, elige un diseño (de 2 a 4 celdas, 6 es experimental) y una relación de aspecto (9:16 para historias, 1:1, 16:9 o 4:5).\n2. Toca cada celda para grabarla con la cámara o importar un vídeo.\n3. Dale estilo y toca la flecha de descarga para exportar un MP4.</string>
     <string name="help2_t">🎙️ Graba sincronizado</string>
-    <string name="help2_b">Al grabar una celda, las demás se reproducen como guía para que cantes, bailes o reacciones a tiempo.\n• 👁 ojo: muestra esa celda como guía.\n• 🔊 altavoz: oyes su sonido (¡usa auriculares!).\n• “Solo guía visual” silencia todas las guías.\n• Cuenta atrás: 0, 3, 5 o 10 segundos antes de empezar.\n• Offset de sincronización: con auriculares Bluetooth la guía llega tarde. Súbelo hasta que tu grabación encaje.\nLa grabación se para sola cuando acaban las guías, o toca el botón.\n• Toca ▶ en una guía (o “Ver guías”) para ver los vídeos antes de grabar.\n⏱ Duración total: el vídeo más largo marca la duración de todo el mosaico y los más cortos se quedan congelados en su último fotograma. Como la grabación termina cuando acaban las guías, el primer vídeo que grabes normalmente fija la duración del resto.</string>
+    <string name="help2_b">Al grabar una celda, las demás se reproducen como guía para que cantes, bailes o reacciones a tiempo.\n• 👁 ojo: muestra esa celda como guía.\n• 🔊 altavoz: oyes su sonido (¡usa auriculares!).\n• “Silenciar todo” silencia todas las guías (desactivado por defecto).\n• Cuenta atrás: 0, 3, 5 o 10 segundos antes de empezar.\n• Offset de sincronización: con auriculares Bluetooth la guía llega tarde. Súbelo hasta que tu grabación encaje.\nLa grabación se para sola cuando acaban las guías, o toca el botón.\n• Toca ▶ en una guía (o “Ver guías”) para ver los vídeos antes de grabar.\n⏱ Duración total: el vídeo más largo marca la duración de todo el mosaico y los más cortos se quedan congelados en su último fotograma. Como la grabación termina cuando acaban las guías, el primer vídeo que grabes normalmente fija la duración del resto.</string>
     <string name="help3_t">✂️ Edita una celda</string>
     <string name="help3_b">Selecciona una celda y toca “Editar celda”.\n• Recorte: arrastra los tiradores de la tira. Usa ±10/100 ms para afinar.\n• Encuadre: pellizca para hacer zoom y arrastra la vista previa para recolocar. Voltea y gira.\n• Audio: velocidad 0.5x/1x/2x, volumen, silenciar y offset.\n• Filtros: B/N, sepia, vintage, glitch/VHS… en vivo. “Aplicar a todas” copia el look a todas las celdas.</string>
     <string name="help4_t">🎨 Diseño</string>
@@ -183,7 +183,7 @@
     <string name="help5_t">🎵 Música y título</string>
     <string name="help5_b">En Extras puedes añadir música de fondo (se repite y ajustas su volumen) y un título con color, tamaño, fuente y posición.</string>
     <string name="help6_t">📤 Exporta y comparte</string>
-    <string name="help6_b">Toca la flecha de descarga, elige 720p o 1080p y un bitrate, y empieza. Sigue en segundo plano con una notificación. El vídeo se guarda en Movies/MosaicDSK y puedes compartirlo al momento.</string>
+    <string name="help6_b">Toca la flecha de descarga, elige 720p o 1080p y un bitrate, y empieza. Sigue en segundo plano con una notificación. El vídeo se guarda en Movies/VidGrid y puedes compartirlo al momento.</string>
     <string name="help7_t">💡 Trucos</string>
     <string name="help7_b">• Mantén pulsada una celda en la vista previa y arrástrala sobre otra para intercambiarlas.\n• Si los vídeos duran distinto, los más cortos se quedan congelados en su último fotograma.\n• ¿Demasiadas celdas en un móvil antiguo? Prueba con menos celdas o 720p.\n• Puedes repetir el tutorial de inicio cuando quieras con el botón de abajo.</string>
     <string name="intro_card">Pantalla inicial</string>
@@ -229,7 +229,7 @@
     <string name="save">Guardar</string>
     <string name="dont_save">No guardar</string>
     <string name="saved">Guardado</string>
-    <string name="home_empty_title">Crea tu primer mosaico de vídeo</string>
+    <string name="home_empty_title">Crea tu primer VidGrid</string>
     <string name="home_empty_body">Graba cada celda mientras se reproducen las demás, añade filtros y estilos y exporta un MP4 listo para compartir.</string>
     <string name="feat_sync">Grabación sincronizada</string>
     <string name="feat_filters">Filtros en vivo</string>
@@ -256,7 +256,74 @@
     <string name="replay">Repetir</string>
     <string name="no_empty_cell">No hay ninguna celda vacía donde duplicar.</string>
     <string name="short_warn">⚠ La(s) celda(s) %1$s duran mucho menos que el resto y se quedarán congeladas en su último fotograma.</string>
+    <string name="view_demo">Ver un proyecto demo</string>
+    <string name="filters_for">Filtros para: %1$s</string>
+    <string name="music_general">Una pista</string>
+    <string name="music_per_section">Por sección</string>
+    <string name="music_general_track">Música de todo el vídeo</string>
+    <string name="music_intro">Música de la intro</string>
+    <string name="music_main">Música del mosaico</string>
+    <string name="music_outro">Música de la pantalla final</string>
+    <string name="cells_volume">Volumen de las celdas (todas)</string>
+    <string name="trim_music">Recorte</string>
+    <string name="auto_fade">Fundidos automáticos</string>
+    <string name="fade_in">Fundido de entrada</string>
+    <string name="fade_out">Fundido de salida</string>
+    <string name="anim_entry">Animación de entrada</string>
+    <string name="anim_loop">Animación en bucle</string>
+    <string name="anim_exit">Animación de salida</string>
+    <string name="anim_duration">Duración de la animación</string>
+    <string name="choose">Elegir</string>
+    <string-array name="anim_in_names"><item>Ninguna</item><item>Fundido</item><item>Subir</item><item>Zoom +</item><item>Bajar</item><item>Desde la derecha</item><item>Desde la izquierda</item><item>Zoom −</item><item>Pop</item><item>Rebote</item><item>Giro</item><item>Voltear</item><item>Cortina →</item><item>Cortina ↓</item><item>Caída</item><item>Balanceo</item><item>Elástico</item><item>Golpe</item></string-array>
+    <string-array name="anim_loop_names"><item>Ninguna</item><item>Pulso</item><item>Flotar</item><item>Temblor suave</item><item>Vaivén</item><item>Latido</item><item>Giro</item><item>Gelatina</item><item>Sacudida</item><item>Salto</item></string-array>
+    <string-array name="anim_out_names"><item>Ninguna</item><item>Fundido</item><item>Zoom −</item><item>Crecer</item><item>Bajar</item><item>Subir</item><item>Hacia la izquierda</item><item>Hacia la derecha</item><item>Encoger</item><item>Giro</item><item>Voltear</item><item>Cortina</item><item>Caída</item></string-array>
+    <string name="still_duration">Duración en el mosaico</string>
+    <string name="kind_image">Imagen fija</string>
+    <string name="kind_gif">GIF animado</string>
+    <string name="no_audio_still">Las imágenes y los GIF no tienen audio.</string>
+    <string name="tab_stickers">Pegatinas</string>
+    <string name="add_overlay">Añadir emoji, forma o sticker</string>
+    <string name="overlay_hint">Añade emojis, formas vectoriales y stickers animados sobre tu mosaico.</string>
+    <string name="overlay_select">Toca un elemento en la vista previa para editarlo.</string>
+    <string name="overlay_gesture_hint">Arrastra para mover · pellizca para cambiar tamaño y girar.</string>
+    <string name="rotation">Rotación</string>
+    <string name="appears_at">Aparece en</string>
+    <string name="disappears_at">Desaparece en</string>
+    <string name="tab_emojis">Emojis</string>
+    <string name="tab_shapes">Formas</string>
+    <string name="tab_stickers_net">Stickers</string>
+    <string name="search_hint">Buscar (gato, corazón, estrella…)</string>
+    <string name="no_results">Sin resultados.</string>
+    <string name="loading">Cargando…</string>
+    <string name="stickers_no_key">Los stickers animados necesitan claves de API de GIPHY/KLIPY. Solo se incluyen en las compilaciones hechas en local con Android Studio (claves en local.properties), no en la release de GitHub.</string>
+    <string name="help10_t">🖼️ Fotos, GIF y stickers</string>
+    <string name="help10_b">Las celdas aceptan vídeos, imágenes fijas y GIF animados (Importar en una celda). En la pestaña Pegatinas añade emojis, más de 900 formas vectoriales y stickers animados (GIPHY/KLIPY, solo en compilaciones locales). Arrastra para mover, pellizca para cambiar tamaño y girar, y elige cuándo aparece cada uno y sus animaciones.</string>
+    <string name="help11_t">🎬 Animaciones y música</string>
+    <string name="help11_b">En Diseño elige animaciones de entrada, bucle y salida de las celdas (cada opción se reproduce en vivo en la lista). En Extras añade una pista de música o pistas independientes para la intro, el mosaico y la pantalla final, con recorte, fundidos automáticos o manuales y un volumen general de las celdas.</string>
+    <string name="tab_decor">Decora</string>
+    <string name="delete_preset_confirm">¿Borrar el preset “%1$s”?</string>
+    <string name="scope_general">General</string>
+    <string name="scope_cell">Celda %1$d</string>
+    <string name="overlay_hint_cell">Las decoraciones que pongas aquí se quedan dentro de esta celda.</string>
+    <string name="free_layout">Colocación libre</string>
+    <string name="free_hint">Arrastra una celda para moverla y pellizca para cambiar su tamaño. Pueden montarse unas sobre otras: elige cuál va encima.</string>
+    <string name="to_front">Traer al frente</string>
+    <string name="to_back">Enviar atrás</string>
+    <string name="reset_layout">Restablecer diseño</string>
+    <string name="create_demo">Crear proyecto demo</string>
 </resources>
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

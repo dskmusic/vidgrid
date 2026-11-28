@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -82,9 +84,11 @@ fun ExportScreen(vm: EditorViewModel, onBack: () -> Unit) {
                     OutlinedButton({ ExportManager.requestCancel(ctx) }) { Text(stringResource(R.string.cancel)) }
                 }
                 mine && st.result != null -> {
-                    Text(stringResource(R.string.export_done), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.saved_in), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.export_done), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    // Vista previa del vídeo exportado, parada por defecto y con controles de reproducción.
+                    FitBox(p.ratio, Modifier.weight(1f).fillMaxWidth()) { mod -> ResultPreview(st.result!!, p.ratio, mod) }
+                    Text(stringResource(R.string.saved_in), Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
                         Button({
                             val i = Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, st.result).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             ctx.startActivity(Intent.createChooser(i, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -120,3 +124,29 @@ fun ExportScreen(vm: EditorViewModel, onBack: () -> Unit) {
         }
     }
 }
+
+/** Reproductor del vídeo exportado: empieza parado y muestra siempre los controles. */
+@Composable
+private fun ResultPreview(uri: android.net.Uri, ratio: Float, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val player = remember(uri) {
+        androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build().apply {
+            setMediaItem(androidx.media3.common.MediaItem.fromUri(uri)); prepare(); playWhenReady = false
+        }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { c ->
+            androidx.media3.ui.PlayerView(c).apply {
+                useController = true; this.player = player; controllerShowTimeoutMs = 1000; controllerHideOnTouch = true
+                resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT; setShowNextButton(false); setShowPreviousButton(false)
+            }
+        },
+        modifier = modifier.androidx_ratio(ratio).androidx_clip(),
+    )
+}
+
+private fun Modifier.androidx_ratio(r: Float) = this.then(Modifier.aspectRatio(r.coerceIn(0.4f, 2f)))
+private fun Modifier.androidx_clip() = this.then(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
+
+

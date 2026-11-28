@@ -63,15 +63,16 @@ fun DesignPanel(vm: EditorViewModel) {
     val presets = VidGridApp.presets
     var userPresets by remember { mutableStateOf(presets.user()) }
     var saveDlg by remember { mutableStateOf(false) }
+    var delPreset by remember { mutableStateOf<String?>(null) }
     val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(vm::importBgImage) }
 
     Section(R.string.presets)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        (presets.builtIn).forEach { n -> FilterChip(false, { vm.editStyle { n.style.copy(bgImage = it.bgImage) } }, { Text(n.name) }) }
+        (presets.builtIn).forEach { n -> FilterChip(false, { vm.editStyle { n.style.copy(bgImage = it.bgImage) } }, { Text(if (n.name == "none") stringResource(R.string.none) else n.name) }) }
         userPresets.forEach { n ->
             InputChip(
                 false, { vm.editStyle { n.style.copy(bgImage = it.bgImage) } }, { Text(n.name) },
-                trailingIcon = { Icon(Icons.Default.Close, stringResource(R.string.delete), Modifier.clickable { presets.delete(n.name); userPresets = presets.user() }) },
+                trailingIcon = { Icon(Icons.Default.Close, stringResource(R.string.delete), Modifier.clickable { delPreset = n.name }) },
             )
         }
         androidx.compose.material3.FilledTonalIconButton({ saveDlg = true }) { Icon(Icons.Default.Save, stringResource(R.string.save_preset)) }
@@ -111,12 +112,23 @@ fun DesignPanel(vm: EditorViewModel) {
     Section(R.string.effects)
     ChipRow(listOf(stringResource(R.string.none), stringResource(R.string.shadow), stringResource(R.string.glow)), s.shadow) { t -> vm.editStyle { it.copy(shadow = t) } }
     if (s.shadow == 2) ColorField(stringResource(R.string.glow_color), s.glowColor) { c -> vm.editStyle { it.copy(glowColor = c) } }
-    Text(stringResource(R.string.entry_anim), style = MaterialTheme.typography.labelLarge)
-    ChipRow(
-        listOf(stringResource(R.string.none), stringResource(R.string.anim_fade), stringResource(R.string.anim_slide), stringResource(R.string.anim_zoom)), s.anim,
-    ) { t -> vm.editStyle { it.copy(anim = t) } }
-    if (s.anim != 0) LabeledSlider(stringResource(R.string.stagger), s.stagger.toFloat(), 0f..600f, "${s.stagger} ms") { v -> vm.editStyle("stagger") { it.copy(stagger = v.toInt()) } }
+    AnimPickerRow(R.string.anim_entry, 0, s.anim, s) { id -> vm.editStyle { it.copy(anim = id) } }
+    AnimPickerRow(R.string.anim_loop, 1, s.animLoop, s) { id -> vm.editStyle { it.copy(animLoop = id) } }
+    AnimPickerRow(R.string.anim_exit, 2, s.animOut, s) { id -> vm.editStyle { it.copy(animOut = id) } }
+    if (s.anim != 0 || s.animOut != 0) {
+        LabeledSlider(stringResource(R.string.anim_duration), s.animDur.toFloat(), 200f..2000f, "${s.animDur} ms") { v -> vm.editStyle("animDur") { it.copy(animDur = v.toInt()) } }
+        LabeledSlider(stringResource(R.string.stagger), s.stagger.toFloat(), 0f..600f, "${s.stagger} ms") { v -> vm.editStyle("stagger") { it.copy(stagger = v.toInt()) } }
+    }
 
+    delPreset?.let { nm ->
+        AlertDialog(
+            onDismissRequest = { delPreset = null },
+            title = { Text(stringResource(R.string.delete)) },
+            text = { Text(stringResource(R.string.delete_preset_confirm, nm)) },
+            confirmButton = { TextButton({ presets.delete(nm); userPresets = presets.user(); delPreset = null }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton({ delPreset = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     if (saveDlg) {
         var name by remember { mutableStateOf("") }
         AlertDialog(
@@ -140,25 +152,9 @@ fun ExtrasPanel(vm: EditorViewModel, onPreview: (Int) -> Unit = {}) {
     CardSection(R.string.intro_card, p.intro, p, vm, { f -> vm.edit("intro") { it.copy(intro = f(it.intro)) } }) { onPreview(0) }
     CardSection(R.string.outro_card, p.outro, p, vm, { f -> vm.edit("outro") { it.copy(outro = f(it.outro)) } }) { onPreview(1) }
     androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-    val pickMusic = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::importMusic) }
-
-    Section(R.string.music)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton({ pickMusic.launch(arrayOf("audio/*")) }) { Text(stringResource(if (p.musicPath == null) R.string.add_music else R.string.change_music)) }
-        if (p.musicPath != null) TextButton({ vm.edit { it.copy(musicPath = null) } }) { Text(stringResource(R.string.remove)) }
-    }
-    if (p.musicPath != null) LabeledSlider(stringResource(R.string.volume), p.musicVol, 0f..1f, "${(p.musicVol * 100).toInt()}%") { v -> vm.edit("musicVol") { it.copy(musicVol = v) } }
+    MusicSection(vm, p)
     androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
 
-    Section(R.string.title_overlay)
-    OutlinedTextField(p.title, { t -> vm.edit("title") { it.copy(title = t) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.title_text)) })
-    if (p.title.isNotBlank()) {
-        ColorField(stringResource(R.string.color), p.titleColor) { c -> vm.edit { it.copy(titleColor = c) } }
-        LabeledSlider(stringResource(R.string.size), p.titleSize, 2f..20f, "${p.titleSize.toInt()}%") { v -> vm.edit("tsize") { it.copy(titleSize = v) } }
-        LabeledSlider("X", p.titleX, 0f..1f, "${(p.titleX * 100).toInt()}%") { v -> vm.edit("tx") { it.copy(titleX = v) } }
-        LabeledSlider("Y", p.titleY, 0f..1f, "${(p.titleY * 100).toInt()}%") { v -> vm.edit("ty") { it.copy(titleY = v) } }
-        ChipRow(listOf("Sans", "Serif", "Mono", "Script", "Condensed"), p.titleFont) { f -> vm.edit { it.copy(titleFont = f) } }
-    }
 }
 /** Pantalla inicial / final con texto animado (todas las plantillas de Vixa) y fondo propio editable. */
 @Composable
@@ -312,4 +308,5 @@ private fun TemplatePicker(
         }
     }
 }
+
 

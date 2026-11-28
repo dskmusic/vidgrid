@@ -46,6 +46,7 @@ class PresetStore(ctx: Context) {
     private val file = File(ctx.filesDir, "presets.json")
 
     val builtIn = listOf(
+        NamedStyle("none", Style(bgType = 0, bg1 = 0xFF101018.toInt(), gap = 8f, margin = 8f, border = 0f, radius = 0f, shadow = 0, anim = 0)),
         NamedStyle("Neon", Style(bgType = 1, bg1 = 0xFF0B0B1E.toInt(), bg2 = 0xFF3A0CA3.toInt(), bg3On = false, bgAngle = 60f, gap = 14f, margin = 14f, border = 5f, borderColor = 0xFF00F5FF.toInt(), radius = 28f, shadow = 2, glowColor = 0xFFFF00E5.toInt(), anim = 3)),
         NamedStyle("Retro", Style(bgType = 0, bg1 = 0xFFF2E3C6.toInt(), gap = 16f, margin = 22f, border = 8f, borderColor = 0xFF3B2A1A.toInt(), radius = 6f, shadow = 1, anim = 1)),
         NamedStyle("Minimal", Style(bgType = 0, bg1 = 0xFFFFFFFF.toInt(), gap = 8f, margin = 8f, border = 0f, radius = 0f, shadow = 0, anim = 0)),
@@ -66,4 +67,5 @@ class PresetStore(ctx: Context) {
     fun save(name: String, s: Style) = write(user().filter { it.name != name } + NamedStyle(name, s))
     fun delete(name: String) = write(user().filter { it.name != name })
 }
+
 

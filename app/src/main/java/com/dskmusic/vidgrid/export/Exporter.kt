@@ -68,7 +68,48 @@ private class EglCore(surface: Surface) {
 }
 
 /** Decodifica un vídeo a la textura de una celda y avanza a un instante dado (hilo GL de la exportación). */
-private class CellDecoder(path: String, texId: Int, private val stMatrix: FloatArray, frameHandler: Handler, val effStartUs: Long, val endUs: Long) {
+/** Origen de los fotogramas de una celda al exportar: un vídeo decodificado o una imagen/GIF. */
+private interface CellSource {
+    val effStartUs: Long
+    val width: Int
+    val height: Int
+    val shown: Boolean
+    fun advanceTo(srcUs: Long)
+    fun release()
+}
+
+/** Imagen fija o GIF: se dibuja en la SurfaceTexture de la celda como si fuera un fotograma de vídeo. */
+private class StillSource(file: File, kind: Int, texId: Int, private val stMatrix: FloatArray, frameHandler: Handler, override val effStartUs: Long) : CellSource {
+    private val feeder = com.dskmusic.vidgrid.render.StillFeeder(file, kind)
+    private val st = SurfaceTexture(texId)
+    private val surface: Surface
+    private val latch = Semaphore(0)
+    private var last = -1L
+    override val width = feeder.bufW
+    override val height = feeder.bufH
+    override var shown = false
+
+    init {
+        st.setDefaultBufferSize(feeder.bufW, feeder.bufH)
+        st.setOnFrameAvailableListener({ latch.release() }, frameHandler)
+        surface = Surface(st)
+    }
+
+    override fun advanceTo(srcUs: Long) {
+        val ms = srcUs / 1000
+        val key = if (feeder.kind == 2) ms / 33 else 0L
+        if (key == last) return
+        last = key
+        feeder.draw(surface, ms)
+        if (latch.tryAcquire(2, TimeUnit.SECONDS)) {
+            st.updateTexImage(); st.getTransformMatrix(stMatrix); shown = true
+        }
+    }
+
+    override fun release() { surface.release(); st.release() }
+}
+
+private class CellDecoder(path: String, texId: Int, private val stMatrix: FloatArray, frameHandler: Handler, override val effStartUs: Long, val endUs: Long) : CellSource {
     private val ex = MediaExtractor()
     private val codec: MediaCodec
     private val st = SurfaceTexture(texId)
@@ -79,9 +120,9 @@ private class CellDecoder(path: String, texId: Int, private val stMatrix: FloatA
     private var pendingPts = 0L
     private var eosIn = false
     private var eosOut = false
-    var width = 0
-    var height = 0
-    var shown = false
+    override var width = 0
+    override var height = 0
+    override var shown = false
 
     init {
         st.setOnFrameAvailableListener({ latch.release() }, frameHandler)
@@ -129,7 +170,7 @@ private class CellDecoder(path: String, texId: Int, private val stMatrix: FloatA
     }
 
     /** Deja en la textura el último fotograma con pts <= srcUs. */
-    fun advanceTo(srcUs: Long) {
+    override fun advanceTo(srcUs: Long) {
         while (true) {
             if (pendingIdx < 0) {
                 if (eosOut || !fetch()) return
@@ -146,7 +187,7 @@ private class CellDecoder(path: String, texId: Int, private val stMatrix: FloatA
         }
     }
 
-    fun release() {
+    override fun release() {
         try { codec.stop() } catch (_: Exception) {}
         codec.release(); ex.release(); surface.release(); st.release()
     }
@@ -159,7 +200,7 @@ object Exporter {
         return if (r >= 1f) even(shortSide * r) to even(shortSide.toFloat()) else even(shortSide.toFloat()) to even(shortSide / r)
     }
 
-    /** Exporta y devuelve el Uri/archivo final en Movies/MosaicDSK. Bloqueante: llamar desde un hilo de fondo. */
+    /** Exporta y devuelve el Uri/archivo final en Movies/VidGrid. Bloqueante: llamar desde un hilo de fondo. */
     fun export(ctx: Context, p: Project, dir: File, opt: ExportOptions, onProgress: (Float) -> Unit, cancelled: () -> Boolean): Uri {
         val totalMs = p.durationMs
         val short = if (p.cells.size > 4) minOf(opt.shortSide, 720) else opt.shortSide
@@ -175,7 +216,7 @@ object Exporter {
         var muxer: MediaMuxer? = null
         var venc: MediaCodec? = null
         var egl: EglCore? = null
-        val decs = arrayOfNulls<CellDecoder>(MAX_CELLS)
+        val decs = arrayOfNulls<CellSource>(MAX_CELLS)
         val thread = HandlerThread("vg-frames").apply { start() }
         try {
             // 1) audio
@@ -204,8 +245,9 @@ object Exporter {
             val handler = Handler(thread.looper)
             p.cells.forEachIndexed { i, c ->
                 if (!c.hasMedia || i >= MAX_CELLS) return@forEachIndexed
-                val d = try {
-                    CellDecoder(File(dir, c.path!!).path, gl.oesTex[i], gl.st[i], handler, c.effStartMs * 1000, c.endMs * 1000)
+                val d: CellSource = try {
+                    if (c.kind != 0) StillSource(File(dir, c.path!!), c.kind, gl.oesTex[i], gl.st[i], handler, c.effStartMs * 1000)
+                    else CellDecoder(File(dir, c.path!!).path, gl.oesTex[i], gl.st[i], handler, c.effStartMs * 1000, c.endMs * 1000)
                 } catch (e: Exception) {
                     throw IllegalStateException("DECODER:${i + 1}:${e.message}", e)
                 }
@@ -268,7 +310,9 @@ object Exporter {
             mux.stop()
             mux.release(); muxer = null
             onProgress(0.99f)
-            return saveToGallery(ctx, tmp, "VidGrid_${System.currentTimeMillis() / 1000}.mp4")
+            val safe = p.name.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().replace(" ", "_").take(40).ifBlank { "video" }
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
+            return saveToGallery(ctx, tmp, "VidGrid_${safe}_$stamp.mp4")
         } finally {
             decs.forEach { it?.release() }
             try { venc?.stop() } catch (_: Exception) {}
@@ -285,7 +329,7 @@ object Exporter {
             val v = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, name)
                 put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/MosaicDSK")
+                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/VidGrid")
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
             val uri = ctx.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v) ?: error("MediaStore")
@@ -293,7 +337,7 @@ object Exporter {
             ctx.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
             return uri
         }
-        val d = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "MosaicDSK").apply { mkdirs() }
+        val d = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "VidGrid").apply { mkdirs() }
         val out = File(d, name)
         src.copyTo(out, overwrite = true)
         MediaScannerConnection.scanFile(ctx, arrayOf(out.path), arrayOf("video/mp4"), null)
@@ -305,4 +349,7 @@ object Exporter {
         return ctx.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v) ?: Uri.fromFile(out)
     }
 }
+
+
+
 

@@ -116,11 +116,13 @@ class ProjectStore(private val ctx: Context) {
     fun cleanup(p: Project) {
         val used = buildSet {
             p.cells.forEach { it.path?.let(::add) }
-            p.musicPath?.let(::add); p.style.bgImage?.let(::add); p.intro.bgImage?.let(::add); p.outro.bgImage?.let(::add)
+            listOf(p.music, p.musicIntro, p.musicMain, p.musicOutro).forEach { m -> m.path?.let(::add) }; p.style.bgImage?.let(::add); p.intro.bgImage?.let(::add); p.overlays.filter { it.kind == 2 }.forEach { add(it.content) }; p.outro.bgImage?.let(::add)
         }
         mediaDir(p.id).listFiles().orEmpty().filter { it.name !in used }.forEach { it.delete() }
     }
 }
+
+
 
 
 

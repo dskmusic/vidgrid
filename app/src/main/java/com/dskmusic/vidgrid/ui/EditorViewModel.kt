@@ -93,7 +93,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         saveJob = viewModelScope.launch {
             delay(600)
             val p = project ?: return@launch
-            withContext(Dispatchers.IO) { store.save(p) }
+            try { withContext(Dispatchers.IO) { store.save(p) } } catch (_: Exception) { }
         }
     }
 
@@ -147,14 +147,14 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Asigna a una celda un archivo ya presente en la carpeta media (grabado o importado). */
-    fun setCellMedia(i: Int, file: String, recordedFront: Boolean?, offsetMs: Int) {
+    fun setCellMedia(i: Int, file: String, recordedFront: Boolean?, offsetMs: Int, label: String = "") {
         val f = File(dir, file)
         viewModelScope.launch {
-            val info = withContext(Dispatchers.IO) { MediaUtil.videoInfo(f) }
+            val info = withContext(Dispatchers.IO) { MediaUtil.anyInfo(f) }
             if (info == null) { f.delete(); error = com.dskmusic.vidgrid.R.string.err_bad_video; return@launch }
             edit {
                 it.withCell(i) { _ ->
-                    Cell(path = file, durationMs = info.durationMs, vw = info.w, vh = info.h, flipH = recordedFront == true, syncOffsetMs = if (recordedFront != null) offsetMs else 0)
+                    Cell(path = file, kind = MediaUtil.kindOf(f), name = label.ifBlank { if (recordedFront != null) "Rec " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()) else file }, durationMs = info.durationMs, vw = info.w, vh = info.h, flipH = recordedFront == true, syncOffsetMs = if (recordedFront != null) offsetMs else 0)
                 }
             }
         }
@@ -163,16 +163,31 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     fun importVideo(i: Int, uri: Uri) {
         val id = project?.id ?: return
         viewModelScope.launch {
-            val name = withContext(Dispatchers.IO) { store.importUri(id, uri, "mp4") }
-            if (name == null) error = com.dskmusic.vidgrid.R.string.err_import else setCellMedia(i, name, null, 0)
+            val mime = getApplication<Application>().contentResolver.getType(uri) ?: ""
+            val ext = when { mime.contains("gif") -> "gif"; mime.startsWith("image/") -> "jpg"; else -> "mp4" }
+            val name = withContext(Dispatchers.IO) { store.importUri(id, uri, ext) }
+            if (name == null) error = com.dskmusic.vidgrid.R.string.err_import else setCellMedia(i, name, null, 0, displayName(uri))
         }
     }
 
-    fun importMusic(uri: Uri) {
+    private fun displayName(uri: Uri): String = try {
+        getApplication<Application>().contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else "" } ?: ""
+    } catch (_: Exception) { "" }
+
+    /** Importa una pista de música a la ranura [slot] (0 general, 1 intro, 2 mosaico, 3 final). */
+    fun importMusic(slot: Int, uri: Uri) {
         val id = project?.id ?: return
         viewModelScope.launch {
-            val name = withContext(Dispatchers.IO) { store.importUri(id, uri, "m4a") }
-            if (name == null) error = com.dskmusic.vidgrid.R.string.err_import else edit { it.copy(musicPath = name) }
+            val label = displayName(uri)
+            val (name, dur) = withContext(Dispatchers.IO) {
+                val n = store.importUri(id, uri, "m4a") ?: return@withContext null to 0L
+                val r = android.media.MediaMetadataRetriever()
+                val d = try { r.setDataSource(File(store.mediaDir(id), n).path); r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L } catch (_: Exception) { 0L } finally { r.release() }
+                n to d
+            }
+            if (name == null || dur <= 0) { error = com.dskmusic.vidgrid.R.string.err_import; return@launch }
+            val m = com.dskmusic.vidgrid.data.Music(path = name, name = label.ifBlank { name }, durationMs = dur)
+            edit { pr -> when (slot) { 0 -> pr.copy(music = m); 1 -> pr.copy(musicIntro = m); 2 -> pr.copy(musicMain = m); else -> pr.copy(musicOutro = m) } }
         }
     }
 
@@ -192,12 +207,34 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** scope = -1: decoraciones generales del mosaico; scope >= 0: decoraciones de esa celda. */
+    private fun mapOverlays(p: Project, scope: Int, f: (List<com.dskmusic.vidgrid.data.Overlay>) -> List<com.dskmusic.vidgrid.data.Overlay>): Project =
+        if (scope < 0) p.copy(overlays = f(p.overlays)) else p.withCell(scope) { it.copy(overlays = f(it.overlays)) }
+
+    fun editOverlay(scope: Int, id: String, key: String? = null, f: (com.dskmusic.vidgrid.data.Overlay) -> com.dskmusic.vidgrid.data.Overlay) =
+        edit(key) { p -> mapOverlays(p, scope) { l -> l.map { if (it.id == id) f(it) else it } } }
+    fun addOverlay(scope: Int, o: com.dskmusic.vidgrid.data.Overlay) = edit { p -> mapOverlays(p, scope) { it + o } }
+    fun removeOverlay(scope: Int, id: String) = edit { p -> mapOverlays(p, scope) { l -> l.filter { it.id != id } } }
+
+    // ---- Colocación libre de celdas y orden de capas ----
+    fun setCellRect(i: Int, rect: List<Float>) = editCell(i, "rect$i") { it.copy(rect = rect) }
+    fun bringToFront(i: Int) = edit { p -> val top = (p.cells.maxOfOrNull { it.z } ?: 0) + 1; p.withCell(i) { it.copy(z = top) } }
+    fun sendToBack(i: Int) = edit { p -> val low = (p.cells.minOfOrNull { it.z } ?: 0) - 1; p.withCell(i) { it.copy(z = low) } }
+    /** Vuelve al diseño original: quita las posiciones libres y el orden de capas. */
+    fun resetLayout() = edit { p -> p.copy(cells = p.cells.map { it.copy(rect = null, z = 0) }) }
+
     fun swapCells(a: Int, b: Int) = edit {
         val l = it.cells.toMutableList()
         if (a in l.indices && b in l.indices) { val t = l[a]; l[a] = l[b]; l[b] = t }
         it.copy(cells = l)
     }
 }
+
+
+
+
+
+
 
 
 

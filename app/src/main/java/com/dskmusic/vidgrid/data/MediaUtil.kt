@@ -16,6 +16,39 @@ import kotlin.math.max
 class VideoInfo(val durationMs: Long, val w: Int, val h: Int)
 
 object MediaUtil {
+    /** 0 vídeo, 1 imagen fija, 2 GIF animado (según la extensión del archivo guardado). */
+    fun kindOf(f: File): Int = when (f.extension.lowercase()) {
+        "gif" -> 2
+        "jpg", "jpeg", "png", "webp", "bmp", "heic", "heif" -> 1
+        else -> 0
+    }
+
+    /** Decodifica una imagen (aplicando su orientación EXIF) con el lado mayor limitado a [maxSide]. */
+    fun loadBitmap(f: File, maxSide: Int): Bitmap? = try {
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(f)) { d, info, _ ->
+                val sz = max(info.size.width, info.size.height)
+                if (sz > maxSide) { val k = maxSide / sz.toFloat(); d.setTargetSize((info.size.width * k).toInt().coerceAtLeast(1), (info.size.height * k).toInt().coerceAtLeast(1)) }
+                d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } else {
+            val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(f.path, o)
+            var ss = 1
+            while (max(o.outWidth, o.outHeight) / ss > maxSide) ss *= 2
+            android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = ss })
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
+    /** Duración y tamaño de cualquier medio de celda: vídeo, imagen (5 s por defecto) o GIF (su duración). */
+    fun anyInfo(f: File): VideoInfo? = when (kindOf(f)) {
+        0 -> videoInfo(f)
+        2 -> android.graphics.Movie.decodeFile(f.path)?.let { VideoInfo(it.duration().toLong().takeIf { d -> d > 0 } ?: 3000L, it.width(), it.height()) }
+        else -> loadBitmap(f, 2048)?.let { VideoInfo(5000L, it.width, it.height).also { _ -> it.recycle() } }
+    }
+
     /** Duración y tamaño (ya girado) de un vídeo, o null si no es un vídeo válido. */
     fun videoInfo(f: File): VideoInfo? {
         val r = MediaMetadataRetriever()
@@ -36,6 +69,7 @@ object MediaUtil {
     }
 
     fun frame(f: File, atMs: Long, maxSide: Int): Bitmap? {
+        if (kindOf(f) != 0) return loadBitmap(f, maxSide)
         val r = MediaMetadataRetriever()
         return try {
             r.setDataSource(f.path)
@@ -76,6 +110,7 @@ object MediaUtil {
 
     /** n miniaturas repartidas por el vídeo (para la tira del editor). Bloqueante. */
     fun filmstrip(f: File, durMs: Long, n: Int, maxSide: Int): List<Bitmap> {
+        if (kindOf(f) != 0) return loadBitmap(f, maxSide)?.let { b -> List(n) { b } } ?: emptyList()
         val r = MediaMetadataRetriever()
         val out = ArrayList<Bitmap>()
         try {
@@ -105,8 +140,9 @@ object MediaUtil {
         paint.color = s.bg1
         cv.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
-        val rects = Geometry.cellRects(p.layout, s, w, h)
-        rects.forEachIndexed { i, r ->
+        val rects = Geometry.cellRects(p, w, h)
+        Geometry.order(p).forEach { i ->
+            val r = rects.getOrNull(i) ?: return@forEach
             val c = p.cells.getOrNull(i)
             val fr = c?.path?.let { bestFrame(File(dir, it), c.effStartMs, c.endMs, 240) }
             val rad = s.radius * w / 1000f
@@ -128,4 +164,6 @@ object MediaUtil {
         bmp.recycle()
     }
 }
+
+
 

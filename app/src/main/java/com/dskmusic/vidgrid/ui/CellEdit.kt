@@ -2,6 +2,9 @@ package com.dskmusic.vidgrid.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -94,7 +97,7 @@ fun CellEditScreen(vm: EditorViewModel, index: Int, onBack: () -> Unit) {
     val m = rememberMosaic()
     var tab by remember { mutableIntStateOf(0) }
 
-    val rect = Geometry.cellRects(p.layout, p.style, 1000f, 1000f / p.ratio)[index]
+    val rect = Geometry.cellRects(p, 1000f, 1000f / p.ratio)[index]
     val cellAspect = rect.width() / rect.height()
     // El preview reproduce el vídeo entero (sin recorte); el bucle se limita al rango recortado.
     val plain = Style(bgType = 0, bg1 = 0xFF000000.toInt(), gap = 0f, margin = 0f, border = 0f, radius = 0f, shadow = 0, anim = 0)
@@ -171,7 +174,7 @@ fun CellEditScreen(vm: EditorViewModel, index: Int, onBack: () -> Unit) {
         },
     ) { pad ->
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
-            if (maxWidth > maxHeight) {
+            if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
                 Row(Modifier.fillMaxSize()) {
                     Column(Modifier.weight(1f).fillMaxHeight()) { Box(Modifier.weight(1f)) { preview() }; transport() }
                     Box(Modifier.width(380.dp).fillMaxHeight()) { panel() }
@@ -189,6 +192,14 @@ fun CellEditScreen(vm: EditorViewModel, index: Int, onBack: () -> Unit) {
 
 @Composable
 private fun TrimTab(vm: EditorViewModel, i: Int, c: Cell, m: Mosaic) {
+    if (c.kind != 0) {
+        // Imagen o GIF: no hay timeline; se elige cuánto dura en el mosaico.
+        Text(stringResource(if (c.kind == 2) R.string.kind_gif else R.string.kind_image), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        LabeledSlider(stringResource(R.string.still_duration), c.durationMs / 1000f, 1f..60f, String.format("%.1f s", c.durationMs / 1000f)) { v ->
+            vm.editCell(i, "stilldur") { it.copy(durationMs = (v * 10).toLong() * 100, trimStartMs = 0, trimEndMs = 0) }
+        }
+        return
+    }
     val file = File(vm.dir, c.path!!)
     val thumbs by produceState<List<ImageBitmap>>(emptyList(), c.path) {
         value = withContext(Dispatchers.IO) { MediaUtil.filmstrip(file, c.durationMs, 10, 120).map { it.asImageBitmap() } }
@@ -305,6 +316,16 @@ private fun FrameTab(vm: EditorViewModel, i: Int, c: Cell) {
 
 @Composable
 private fun AudioTab(vm: EditorViewModel, i: Int, c: Cell) {
+    if (c.kind != 0) {
+        Text(stringResource(R.string.no_audio_still), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (c.kind == 2) {
+            Text(stringResource(R.string.speed), style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0.5f, 1f, 2f).forEach { sp -> FilterChip(c.speed == sp, { vm.editCell(i) { it.copy(speed = sp) } }, { Text("${if (sp == 1f) "1" else sp.toString()}x") }) }
+            }
+        }
+        return
+    }
     Text(stringResource(R.string.speed), style = MaterialTheme.typography.labelLarge)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(0.5f, 1f, 2f).forEach { s -> FilterChip(c.speed == s, { vm.editCell(i) { it.copy(speed = s) } }, { Text("${if (s == 1f) "1" else s.toString()}x") }) }
@@ -327,8 +348,30 @@ private fun AudioTab(vm: EditorViewModel, i: Int, c: Cell) {
 @Composable
 private fun FilterTab(vm: EditorViewModel, i: Int, c: Cell) {
     val names = stringArrayResource(R.array.filter_names)
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        itemsIndexed(names) { k, n -> FilterChip(c.filter == k, { vm.editCell(i) { it.copy(filter = k) } }, { Text(n) }) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // Miniaturas del fotograma actual de ESTA celda con cada filtro aplicado (como en Vixa) y el nombre del archivo.
+    val thumbs by produceState<List<ImageBitmap>>(emptyList(), c.path, c.effStartMs) {
+        value = withContext(Dispatchers.Default) {
+            val base = MediaUtil.bestFrame(File(vm.dir, c.path!!), c.effStartMs, c.endMs, 200) ?: return@withContext emptyList()
+            names.indices.map { k -> com.dskmusic.vidgrid.data.FilterPreview.apply(base, k).asImageBitmap() }
+        }
+    }
+    Text(
+        stringResource(R.string.filters_for, c.name.ifBlank { c.path ?: "" }),
+        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+    )
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        itemsIndexed(names) { k, n ->
+            Column(Modifier.clickable { vm.editCell(i) { it.copy(filter = k) } }.width(84.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.size(84.dp, 64.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                        .then(if (c.filter == k) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier),
+                ) {
+                    thumbs.getOrNull(k)?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+                }
+                Text(n, style = MaterialTheme.typography.labelSmall, maxLines = 1, color = if (c.filter == k) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            }
+        }
     }
     LabeledSlider(stringResource(R.string.brightness), c.brightness, -0.5f..0.5f, String.format("%+.2f", c.brightness)) { v -> vm.editCell(i, "br") { it.copy(brightness = v) } }
     LabeledSlider(stringResource(R.string.contrast), c.contrast, 0.5f..1.5f, String.format("%.2f", c.contrast)) { v -> vm.editCell(i, "co") { it.copy(contrast = v) } }
@@ -341,6 +384,11 @@ private fun FilterTab(vm: EditorViewModel, i: Int, c: Cell) {
         }) { Text(stringResource(R.string.apply_all)) }
     }
 }
+
+
+
+
+
 
 
 
