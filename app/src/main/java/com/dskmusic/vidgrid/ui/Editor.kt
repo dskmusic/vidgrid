@@ -153,7 +153,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PrimaryTabRow(tab, Modifier.weight(1f)) {
                     listOf(R.string.tab_cells, R.string.tab_design, R.string.tab_decor, R.string.tab_extras).forEachIndexed { i, r ->
-                        Tab(tab == i, { tab = i; if (panelState == 0) panelState = 1 }) {
+                        Tab(tab == i, { tab = i; if (panelState == 0) panelState = 1 }, selectedContentColor = MaterialTheme.colorScheme.onSurface, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
                             Text(stringResource(r), Modifier.padding(vertical = 14.dp), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge)
                         }
                     }
@@ -258,6 +258,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
         }
     }
 }
+
 
 
 

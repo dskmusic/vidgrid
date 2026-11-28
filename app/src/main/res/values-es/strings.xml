@@ -338,7 +338,9 @@
     <string name="api_remove">Quitar mi clave</string>
     <string name="api_save">Guardar</string>
     <string name="anim_section">Animaciones</string>
+    <string name="delete_overlay_confirm">¿Borrar este elemento?</string>
 </resources>
+
 
 
 

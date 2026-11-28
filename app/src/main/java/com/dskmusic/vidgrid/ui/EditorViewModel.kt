@@ -40,13 +40,15 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     private var lastKey: String? = null
     private var lastT = 0L
     private var saveJob: Job? = null
+    /** El usuario guardó a propósito: el proyecto no se descarta aunque no tenga vídeos. */
+    private var userSaved = false
 
     val dir: File get() = File(store.dir(project?.id ?: "none"), "media")
 
     fun open(id: String) {
         project = store.load(id)
         undo.clear(); redo.clear(); lastKey = null
-        saved = project
+        saved = project; userSaved = false
         refreshFlags()
     }
 
@@ -102,7 +104,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     fun saveNow() {
         val p = project ?: return
         saveJob?.cancel()
-        saved = p
+        saved = p; userSaved = true
         viewModelScope.launch { withContext(Dispatchers.IO) { store.save(p) } }
     }
 
@@ -115,16 +117,17 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         val p = if (discard) (saved ?: cur) else cur
         saveJob?.cancel()
         // La miniatura se renueva si se guardan cambios (o si aún no tiene): con la última imagen del editor si no es oscura.
+        val keep = userSaved || (!discard && dirty)
         val wantThumb = !discard && (dirty || !store.thumb(p.id).exists())
         val cap = capture
-        if (wantThumb && cap != null) cap { bmp -> finishClose(p, wantThumb, bmp, onDone) } else finishClose(p, wantThumb, null, onDone)
+        if (wantThumb && cap != null) cap { bmp -> finishClose(p, wantThumb, bmp, keep, onDone) } else finishClose(p, wantThumb, null, keep, onDone)
     }
 
-    private fun finishClose(p: Project, wantThumb: Boolean, shot: android.graphics.Bitmap?, onDone: () -> Unit) {
+    private fun finishClose(p: Project, wantThumb: Boolean, shot: android.graphics.Bitmap?, keep: Boolean, onDone: () -> Unit) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 // Proyecto vacío (sin ningún vídeo): se descarta en vez de guardarlo.
-                if (!p.hasAnyMedia) { store.delete(p.id); return@withContext }
+                if (!p.hasAnyMedia && !keep) { store.delete(p.id); return@withContext }
                 val s = store.save(p)
                 store.cleanup(s)
                 if (wantThumb) {
@@ -229,6 +232,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         it.copy(cells = l)
     }
 }
+
 
 
 

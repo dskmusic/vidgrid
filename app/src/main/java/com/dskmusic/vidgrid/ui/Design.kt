@@ -70,8 +70,8 @@ fun Collapsible(title: Int, startOpen: Boolean = false, content: @Composable () 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.foundation.layout.Box(Modifier.width(4.dp).height(18.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
-        Text(stringResource(title), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+        Text(stringResource(title), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     androidx.compose.animation.AnimatedVisibility(open) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
@@ -134,7 +134,7 @@ fun DesignPanel(vm: EditorViewModel) {
     // Presets: cada uno enseña sus colores; guardar el estilo actual, a la derecha de la cabecera.
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Box(Modifier.width(4.dp).height(18.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
-        Text(stringResource(R.string.presets), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.presets), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         androidx.compose.material3.FilledTonalIconButton({ saveDlg = true }) { Icon(Icons.Default.Save, stringResource(R.string.save_preset)) }
     }
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -372,6 +372,8 @@ private fun TemplatePicker(
         }
     }
 }
+
+
 
 
 

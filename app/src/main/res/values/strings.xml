@@ -347,7 +347,9 @@
     <string name="api_remove">Remove my key</string>
     <string name="api_save">Save</string>
     <string name="anim_section">Animations</string>
+    <string name="delete_overlay_confirm">Delete this item?</string>
 </resources>
+
 
 
 

@@ -19,7 +19,7 @@ class ProjectStore(private val ctx: Context) {
 
     /** Lista los proyectos; los que no tienen ningún vídeo (vacíos) se descartan. */
     fun list(): List<Project> = root.listFiles().orEmpty().mapNotNull { f ->
-        load(f.name)?.also { if (!it.hasAnyMedia) { delete(it.id) } }?.takeIf { it.hasAnyMedia }
+        load(f.name)?.also { if (!it.hasAnyMedia && it.modified == it.created) delete(it.id) }?.takeIf { it.hasAnyMedia || it.modified != it.created }
     }.sortedByDescending { it.modified }
 
     fun load(id: String): Project? = try {
@@ -121,6 +121,7 @@ class ProjectStore(private val ctx: Context) {
         mediaDir(p.id).listFiles().orEmpty().filter { it.name !in used }.forEach { it.delete() }
     }
 }
+
 
 
 

@@ -15,7 +15,7 @@ class Prefs(ctx: Context) {
 
     private val _lang = mutableIntStateOf(sp.getInt("lang", 0))             // 0 automático (idioma del sistema), 1 español, 2 inglés
     private val _theme = mutableIntStateOf(sp.getInt("theme", 0))            // 0 auto, 1 claro, 2 oscuro, 3 OLED
-    private val _accent = mutableIntStateOf(sp.getInt("accent", 0xFF7C4DFF.toInt()))
+    private val _accent = mutableIntStateOf(sp.getInt("accent", 0xFF00B0FF.toInt()))
     private val _countdown = mutableIntStateOf(sp.getInt("countdown", 3))
     private val _syncOffset = mutableIntStateOf(sp.getInt("syncOffset", 0))
     private val _tutorial = mutableStateOf(sp.getBoolean("tutorialDone", false))
@@ -75,6 +75,7 @@ class PresetStore(ctx: Context) {
     fun save(name: String, s: Style) = write(user().filter { it.name != name } + NamedStyle(name, s))
     fun delete(name: String) = write(user().filter { it.name != name })
 }
+
 
 
 
