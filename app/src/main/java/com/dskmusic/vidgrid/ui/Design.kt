@@ -7,6 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
@@ -56,6 +61,66 @@ fun ChipRow(labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
     }
 }
 
+/** Sección plegable: cabecera con barra de acento y flecha; el contenido se anima al abrir/cerrar. */
+@Composable
+fun Collapsible(title: Int, startOpen: Boolean = false, content: @Composable () -> Unit) {
+    var open by remember { mutableStateOf(startOpen) }
+    Row(
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).clickable { open = !open }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.width(4.dp).height(18.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+        Text(stringResource(title), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+    }
+    androidx.compose.animation.AnimatedVisibility(open) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    }
+}
+
+/** Tarjeta de un preset: miniatura con su fondo, el color y el redondeo de los bordes y un 2×2 de celdas, y su nombre. */
+@Composable
+private fun PresetCard(name: String, st: com.dskmusic.vidgrid.data.Style, onClick: () -> Unit, onDelete: (() -> Unit)? = null) {
+    Column(Modifier.width(76.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.foundation.layout.Box(Modifier.size(68.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                if (st.bgType == 1) {
+                    val a = Math.toRadians(st.bgAngle.toDouble())
+                    val dx = Math.cos(a).toFloat() * w / 2
+                    val dy = -Math.sin(a).toFloat() * h / 2
+                    val cols = if (st.bg3On) listOf(Color(st.bg1), Color(st.bg2), Color(st.bg3)) else listOf(Color(st.bg1), Color(st.bg2))
+                    drawRect(androidx.compose.ui.graphics.Brush.linearGradient(cols, androidx.compose.ui.geometry.Offset(w / 2 - dx, h / 2 - dy), androidx.compose.ui.geometry.Offset(w / 2 + dx, h / 2 + dy)))
+                } else drawRect(Color(st.bg1))
+                val m = st.margin / 1000f * w * 2.2f + w * 0.06f
+                val g = st.gap / 1000f * w * 1.6f + w * 0.03f
+                val cw = (w - 2 * m - g) / 2
+                val ch = (h - 2 * m - g) / 2
+                val rad = (st.radius / 200f * cw / 2f).coerceAtMost(cw / 2)
+                val bw = (st.border / 30f * 3.5.dp.toPx()).coerceAtMost(cw / 3)
+                for (i in 0 until 4) {
+                    val x = m + (i % 2) * (cw + g)
+                    val y = m + (i / 2) * (ch + g)
+                    val tl = androidx.compose.ui.geometry.Offset(x, y)
+                    val sz = androidx.compose.ui.geometry.Size(cw, ch)
+                    if (st.shadow == 2) drawRoundRect(Color(st.glowColor).copy(alpha = 0.45f), androidx.compose.ui.geometry.Offset(x - 2.dp.toPx(), y - 2.dp.toPx()), androidx.compose.ui.geometry.Size(cw + 4.dp.toPx(), ch + 4.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(rad + 2.dp.toPx()))
+                    drawRoundRect(Color(0xFF2B2B35), tl, sz, androidx.compose.ui.geometry.CornerRadius(rad))
+                    if (bw > 0.3f) drawRoundRect(Color(st.borderColor), tl, sz, androidx.compose.ui.geometry.CornerRadius(rad), style = androidx.compose.ui.graphics.drawscope.Stroke(bw))
+                }
+            }
+            if (onDelete != null) {
+                Icon(
+                    Icons.Default.Close, stringResource(R.string.delete),
+                    Modifier.align(Alignment.TopEnd).padding(2.dp).size(20.dp).background(Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.CircleShape).clickable { onDelete() }.padding(3.dp),
+                    tint = Color.White,
+                )
+            }
+        }
+        Text(name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
 @Composable
 fun DesignPanel(vm: EditorViewModel) {
     val p = vm.project ?: return
@@ -66,58 +131,58 @@ fun DesignPanel(vm: EditorViewModel) {
     var delPreset by remember { mutableStateOf<String?>(null) }
     val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(vm::importBgImage) }
 
-    Section(R.string.presets)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        (presets.builtIn).forEach { n -> FilterChip(false, { vm.editStyle { n.style.copy(bgImage = it.bgImage) } }, { Text(if (n.name == "none") stringResource(R.string.none) else n.name) }) }
-        userPresets.forEach { n ->
-            InputChip(
-                false, { vm.editStyle { n.style.copy(bgImage = it.bgImage) } }, { Text(n.name) },
-                trailingIcon = { Icon(Icons.Default.Close, stringResource(R.string.delete), Modifier.clickable { delPreset = n.name }) },
-            )
-        }
+    // Presets: cada uno enseña sus colores; guardar el estilo actual, a la derecha de la cabecera.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(Modifier.width(4.dp).height(18.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+        Text(stringResource(R.string.presets), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         androidx.compose.material3.FilledTonalIconButton({ saveDlg = true }) { Icon(Icons.Default.Save, stringResource(R.string.save_preset)) }
     }
-    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-
-    Section(R.string.background)
-    ChipRow(listOf(stringResource(R.string.bg_solid), stringResource(R.string.bg_gradient), stringResource(R.string.bg_image)), s.bgType) { t ->
-        if (t == 2 && s.bgImage == null) pickBg.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) else vm.editStyle { it.copy(bgType = t) }
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(presets.builtIn) { n -> PresetCard(if (n.name == "none") stringResource(R.string.none) else n.name, n.style, { vm.editStyle { n.style.copy(bgImage = it.bgImage) } }) }
+        items(userPresets) { n -> PresetCard(n.name, n.style, { vm.editStyle { n.style.copy(bgImage = it.bgImage) } }, onDelete = { delPreset = n.name }) }
     }
-    ColorField(stringResource(R.string.color) + " 1", s.bg1) { c -> vm.editStyle { it.copy(bg1 = c) } }
-    if (s.bgType == 1) {
-        ColorField(stringResource(R.string.color) + " 2", s.bg2) { c -> vm.editStyle { it.copy(bg2 = c) } }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.third_color), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-            Switch(s.bg3On, { on -> vm.editStyle { it.copy(bg3On = on) } })
+
+    Collapsible(R.string.background, startOpen = true) {
+        ChipRow(listOf(stringResource(R.string.bg_solid), stringResource(R.string.bg_gradient), stringResource(R.string.bg_image)), s.bgType) { t ->
+            if (t == 2 && s.bgImage == null) pickBg.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) else vm.editStyle { it.copy(bgType = t) }
         }
-        if (s.bg3On) ColorField(stringResource(R.string.color) + " 3", s.bg3) { c -> vm.editStyle { it.copy(bg3 = c) } }
-        LabeledSlider(stringResource(R.string.angle), s.bgAngle, 0f..360f, "${s.bgAngle.toInt()}°") { v -> vm.editStyle("angle") { it.copy(bgAngle = v) } }
+        ColorField(stringResource(R.string.color) + " 1", s.bg1) { c -> vm.editStyle { it.copy(bg1 = c) } }
+        if (s.bgType == 1) {
+            ColorField(stringResource(R.string.color) + " 2", s.bg2) { c -> vm.editStyle { it.copy(bg2 = c) } }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.third_color), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                Switch(s.bg3On, { on -> vm.editStyle { it.copy(bg3On = on) } })
+            }
+            if (s.bg3On) ColorField(stringResource(R.string.color) + " 3", s.bg3) { c -> vm.editStyle { it.copy(bg3 = c) } }
+            LabeledSlider(stringResource(R.string.angle), s.bgAngle, 0f..360f, "${s.bgAngle.toInt()}°") { v -> vm.editStyle("angle") { it.copy(bgAngle = v) } }
+        }
+        if (s.bgType == 2) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                OutlinedButton({ pickBg.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(stringResource(R.string.pick_image)) }
+            }
+        }
     }
-    if (s.bgType == 2) {
-        OutlinedButton({ pickBg.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(stringResource(R.string.pick_image)) }
+    Collapsible(R.string.spacing) {
+        LabeledSlider(stringResource(R.string.gap), s.gap, 0f..60f, "${s.gap.toInt()}") { v -> vm.editStyle("gap") { it.copy(gap = v) } }
+        LabeledSlider(stringResource(R.string.margin), s.margin, 0f..80f, "${s.margin.toInt()}") { v -> vm.editStyle("margin") { it.copy(margin = v) } }
     }
-    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-
-    Section(R.string.spacing)
-    LabeledSlider(stringResource(R.string.gap), s.gap, 0f..60f, "${s.gap.toInt()}") { v -> vm.editStyle("gap") { it.copy(gap = v) } }
-    LabeledSlider(stringResource(R.string.margin), s.margin, 0f..80f, "${s.margin.toInt()}") { v -> vm.editStyle("margin") { it.copy(margin = v) } }
-    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-
-    Section(R.string.borders)
-    LabeledSlider(stringResource(R.string.thickness), s.border, 0f..30f, "${s.border.toInt()}") { v -> vm.editStyle("border") { it.copy(border = v) } }
-    ColorField(stringResource(R.string.color), s.borderColor) { c -> vm.editStyle { it.copy(borderColor = c) } }
-    LabeledSlider(stringResource(R.string.radius), s.radius, 0f..200f, "${s.radius.toInt()}") { v -> vm.editStyle("radius") { it.copy(radius = v) } }
-    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-
-    Section(R.string.effects)
-    ChipRow(listOf(stringResource(R.string.none), stringResource(R.string.shadow), stringResource(R.string.glow)), s.shadow) { t -> vm.editStyle { it.copy(shadow = t) } }
-    if (s.shadow == 2) ColorField(stringResource(R.string.glow_color), s.glowColor) { c -> vm.editStyle { it.copy(glowColor = c) } }
-    AnimPickerRow(R.string.anim_entry, 0, s.anim, s) { id -> vm.editStyle { it.copy(anim = id) } }
-    AnimPickerRow(R.string.anim_loop, 1, s.animLoop, s) { id -> vm.editStyle { it.copy(animLoop = id) } }
-    AnimPickerRow(R.string.anim_exit, 2, s.animOut, s) { id -> vm.editStyle { it.copy(animOut = id) } }
-    if (s.anim != 0 || s.animOut != 0) {
-        LabeledSlider(stringResource(R.string.anim_duration), s.animDur.toFloat(), 200f..2000f, "${s.animDur} ms") { v -> vm.editStyle("animDur") { it.copy(animDur = v.toInt()) } }
-        LabeledSlider(stringResource(R.string.stagger), s.stagger.toFloat(), 0f..600f, "${s.stagger} ms") { v -> vm.editStyle("stagger") { it.copy(stagger = v.toInt()) } }
+    Collapsible(R.string.borders) {
+        LabeledSlider(stringResource(R.string.thickness), s.border, 0f..30f, "${s.border.toInt()}") { v -> vm.editStyle("border") { it.copy(border = v) } }
+        ColorField(stringResource(R.string.color), s.borderColor) { c -> vm.editStyle { it.copy(borderColor = c) } }
+        LabeledSlider(stringResource(R.string.radius), s.radius, 0f..200f, "${s.radius.toInt()}") { v -> vm.editStyle("radius") { it.copy(radius = v) } }
+    }
+    Collapsible(R.string.effects) {
+        ChipRow(listOf(stringResource(R.string.none), stringResource(R.string.shadow), stringResource(R.string.glow)), s.shadow) { t -> vm.editStyle { it.copy(shadow = t) } }
+        if (s.shadow == 2) ColorField(stringResource(R.string.glow_color), s.glowColor) { c -> vm.editStyle { it.copy(glowColor = c) } }
+    }
+    Collapsible(R.string.anim_section) {
+        AnimPickerRow(R.string.anim_entry, 0, s.anim, s) { id -> vm.editStyle { it.copy(anim = id) } }
+        AnimPickerRow(R.string.anim_loop, 1, s.animLoop, s) { id -> vm.editStyle { it.copy(animLoop = id) } }
+        AnimPickerRow(R.string.anim_exit, 2, s.animOut, s) { id -> vm.editStyle { it.copy(animOut = id) } }
+        if (s.anim != 0 || s.animOut != 0) {
+            LabeledSlider(stringResource(R.string.anim_duration), s.animDur.toFloat(), 200f..2000f, "${s.animDur} ms") { v -> vm.editStyle("animDur") { it.copy(animDur = v.toInt()) } }
+            LabeledSlider(stringResource(R.string.stagger), s.stagger.toFloat(), 0f..600f, "${s.stagger} ms") { v -> vm.editStyle("stagger") { it.copy(stagger = v.toInt()) } }
+        }
     }
 
     delPreset?.let { nm ->
@@ -149,10 +214,10 @@ fun DesignPanel(vm: EditorViewModel) {
 @Composable
 fun ExtrasPanel(vm: EditorViewModel, onPreview: (Int) -> Unit = {}) {
     val p = vm.project ?: return
-    CardSection(R.string.intro_card, p.intro, p, vm, { f -> vm.edit("intro") { it.copy(intro = f(it.intro)) } }) { onPreview(0) }
-    CardSection(R.string.outro_card, p.outro, p, vm, { f -> vm.edit("outro") { it.copy(outro = f(it.outro)) } }) { onPreview(1) }
+    Collapsible(R.string.intro_card, p.intro.on) { CardSection(R.string.intro_card, p.intro, p, vm, { f -> vm.edit("intro") { it.copy(intro = f(it.intro)) } }) { onPreview(0) } }
+    Collapsible(R.string.outro_card, p.outro.on) { CardSection(R.string.outro_card, p.outro, p, vm, { f -> vm.edit("outro") { it.copy(outro = f(it.outro)) } }) { onPreview(1) } }
     androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-    MusicSection(vm, p)
+    Collapsible(R.string.music, p.music.on || p.musicMain.on) { MusicSection(vm, p) }
     androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
 
 }
@@ -167,7 +232,6 @@ private fun CardSection(
     val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.importCardImage(uri) { name -> onChange { it.copy(bgMode = 3, bgImage = name) } }
     }
-    Section(title)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.card_enable), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
         Switch(spec.on, { on -> onChange { it.copy(on = on) } })
@@ -308,5 +372,6 @@ private fun TemplatePicker(
         }
     }
 }
+
 
 
