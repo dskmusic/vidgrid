@@ -1,0 +1,203 @@
+package com.dskmusic.vidgrid.player
+
+import android.content.Context
+import android.net.Uri
+import android.os.SystemClock
+import android.view.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
+import com.dskmusic.vidgrid.data.MAX_CELLS
+import com.dskmusic.vidgrid.data.Project
+import com.dskmusic.vidgrid.render.MosaicSurfaceView
+import com.dskmusic.vidgrid.render.RenderState
+import java.io.File
+import kotlin.math.abs
+
+/**
+ * Reproduce el mosaico en la vista previa: un ExoPlayer por celda dibujando en su SurfaceTexture, y un reloj maestro
+ * que reparte play/pausa/seek y corrige derivas. Hilo principal.
+ */
+class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView) {
+    private val players = arrayOfNulls<ExoPlayer>(MAX_CELLS)
+    private val keys = arrayOfNulls<String>(MAX_CELLS)
+    private val lastFix = LongArray(MAX_CELLS)
+    private var surfaces: Array<Surface?> = arrayOfNulls(MAX_CELLS)
+    private var music: ExoPlayer? = null
+    private var musicKey: String? = null
+
+    var project: Project? = null
+        private set
+    private var dir: File = File(".")
+    var playing by mutableStateOf(false)
+        private set
+    var posMs by mutableLongStateOf(0L)
+        private set
+    /** Hay más celdas con vídeo que decodificadores: las sobrantes se quedan en marcador. */
+    var overBudget by mutableStateOf(false)
+        private set
+    /** Rango de bucle (por defecto todo el mosaico). */
+    var loopStart = 0L
+    var loopEnd = -1L
+
+    private var cellsRun = true
+    private fun local(p: Project, pos: Long) = (pos - p.introMs).coerceAtLeast(0L)
+    private var baseMs = 0L
+    private var baseT = 0L
+
+    init {
+        view.onSurfaces = { s ->
+            surfaces = s
+            for (i in 0 until MAX_CELLS) players[i]?.setVideoSurface(s[i])
+        }
+    }
+
+    private fun p0() = project ?: Project("", "")
+    private fun newPlayer(i: Int): ExoPlayer {
+        val pl = ExoPlayer.Builder(ctx).build()
+        pl.addListener(object : Player.Listener {
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                view.setVideoSize(i, videoSize.width, videoSize.height)
+            }
+
+            // Si la superficie GL se recrea (giro de pantalla) el códec puede fallar: se reintenta en la misma posición.
+            override fun onPlayerError(error: PlaybackException) {
+                val c = project?.cells?.getOrNull(i) ?: return
+                pl.prepare()
+                pl.seekTo((local(p0(), posMs) * c.speed).toLong())
+            }
+        })
+        surfaces[i]?.let { pl.setVideoSurface(it) }
+        return pl
+    }
+
+    /** Aplica el proyecto: crea/recrea los reproductores cuyo medio o recorte cambió y actualiza velocidad y volumen. */
+    fun update(p: Project, mediaDir: File) {
+        project = p
+        dir = mediaDir
+        var budget = CodecBudget.previewPlayers()
+        var over = false
+        for (i in 0 until MAX_CELLS) {
+            val c = p.cells.getOrNull(i)
+            if (c == null || !c.hasMedia) {
+                if (players[i] != null) { players[i]?.release(); players[i] = null; keys[i] = null; view.resetCell(i) }
+                continue
+            }
+            if (players[i] == null) {
+                if (budget <= 0) { over = true; continue }
+                players[i] = newPlayer(i)
+            }
+            budget--
+            val pl = players[i]!!
+            val key = "${c.path}|${c.effStartMs}|${c.endMs}"
+            if (key != keys[i]) {
+                keys[i] = key
+                view.resetCell(i)
+                val clip = MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(c.effStartMs).setEndPositionMs(c.endMs.coerceAtLeast(c.effStartMs + 100)).build()
+                pl.setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(File(dir, c.path!!))).setClippingConfiguration(clip).build())
+                pl.prepare()
+                pl.seekTo((local(p, posMs) * c.speed).toLong())
+                pl.playWhenReady = playing && posMs >= p.introMs
+            }
+            pl.setPlaybackParameters(PlaybackParameters(c.speed, c.speed))   // el tono sube con la velocidad, igual que en la exportación
+            pl.volume = if (c.muted) 0f else c.volume
+        }
+        overBudget = over
+        updateMusic(p)
+        view.state = RenderState(p, dir, posMs, playing)
+    }
+
+    private fun updateMusic(p: Project) {
+        val path = p.musicPath
+        if (path == null) { music?.release(); music = null; musicKey = null; return }
+        if (musicKey != path) {
+            music?.release()
+            music = ExoPlayer.Builder(ctx).build().apply {
+                repeatMode = Player.REPEAT_MODE_ALL
+                setMediaItem(MediaItem.fromUri(Uri.fromFile(File(dir, path))))
+                prepare()
+                playWhenReady = playing
+            }
+            musicKey = path
+        }
+        music?.volume = p.musicVol
+    }
+
+    fun play() {
+        val p = project ?: return
+        if (posMs >= endOf(p)) seek(loopStart)
+        playing = true
+        baseMs = posMs; baseT = SystemClock.elapsedRealtime()
+        cellsRun = posMs >= p.introMs
+        players.forEach { it?.playWhenReady = cellsRun }
+        music?.playWhenReady = true
+        view.state = RenderState(p, dir, posMs, true)
+    }
+
+    fun pause() {
+        playing = false
+        players.forEach { it?.playWhenReady = false }
+        music?.playWhenReady = false
+        project?.let { view.state = RenderState(it, dir, posMs, false) }
+    }
+
+    fun toggle() = if (playing) pause() else play()
+
+    fun seek(ms: Long) {
+        val p = project ?: return
+        posMs = ms.coerceIn(0L, endOf(p))
+        baseMs = posMs; baseT = SystemClock.elapsedRealtime()
+        for (i in 0 until MAX_CELLS) {
+            val c = p.cells.getOrNull(i) ?: continue
+            players[i]?.seekTo((local(p, posMs) * c.speed).toLong())
+        }
+        cellsRun = posMs >= p.introMs
+        if (playing) players.forEach { it?.playWhenReady = cellsRun }
+        music?.seekTo(posMs)
+        view.state = RenderState(p, dir, posMs, playing)
+    }
+
+    private fun endOf(p: Project) = if (loopEnd > 0) loopEnd else p.durationMs
+
+    /** Se llama en cada fotograma de Compose. */
+    fun tick() {
+        val p = project ?: return
+        if (!playing) return
+        val now = SystemClock.elapsedRealtime()
+        val pos = baseMs + (now - baseT)
+        if (pos >= endOf(p)) {
+            seek(loopStart)
+            return
+        }
+        posMs = pos
+        // Al terminar la intro arrancan los vídeos de las celdas.
+        if (!cellsRun && pos >= p.introMs) { cellsRun = true; players.forEach { it?.playWhenReady = true } }
+        val lpos = local(p, pos)
+        for (i in 0 until MAX_CELLS) {
+            val pl = players[i] ?: continue
+            val c = p.cells.getOrNull(i) ?: continue
+            if (pl.playbackState == Player.STATE_READY && pl.isPlaying && now - lastFix[i] > 1000 &&
+                cellsRun && abs(pl.currentPosition - lpos * c.speed) > 250 && lpos * c.speed < c.endMs - c.effStartMs - 300
+            ) {
+                lastFix[i] = now
+                pl.seekTo((lpos * c.speed).toLong())
+            }
+        }
+        view.state = RenderState(p, dir, pos, true)
+    }
+
+    fun release() {
+        view.onSurfaces = null
+        players.forEachIndexed { i, p -> p?.release(); players[i] = null }
+        music?.release(); music = null
+    }
+}
+

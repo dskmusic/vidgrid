@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VidGrid by DSK</string>
+    <string name="back">Atrás</string>
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Borrar</string>
+    <string name="rename">Renombrar</string>
+    <string name="duplicate">Duplicar</string>
+    <string name="remove">Quitar</string>
+    <string name="none">Ninguno</string>
+    <string name="next">Siguiente</string>
+    <string name="skip">Saltar</string>
+    <string name="start">Empezar</string>
+    <string name="end">Fin</string>
+    <string name="trim_start">Inicio</string>
+    <string name="open">Abrir</string>
+    <string name="share">Compartir</string>
+    <string name="reset">Restablecer</string>
+    <string name="custom">Personalizado</string>
+    <string name="undo">Deshacer</string>
+    <string name="redo">Rehacer</string>
+    <string name="settings">Ajustes</string>
+    <string name="export">Exportar</string>
+    <string name="size">Tamaño</string>
+    <string name="volume">Volumen</string>
+    <string name="color">Color</string>
+    <string name="recent">Recientes</string>
+    <string name="pick_color">Elige un color</string>
+
+    <string name="new_project">Nuevo proyecto</string>
+    <string name="recent_projects">Proyectos recientes</string>
+    <string name="no_projects">Aún no hay proyectos.\nToca “Nuevo proyecto” para crear tu primer mosaico de vídeo.</string>
+    <string name="delete_confirm">¿Mover “%1$s” a la papelera? Podrás restaurarlo durante 30 días.</string>
+    <string name="default_name">Mi mosaico</string>
+    <string name="project_name">Nombre</string>
+    <string name="layout">Diseño</string>
+    <string name="aspect">Relación de aspecto</string>
+    <string name="create">Crear</string>
+    <string name="experimental_warn">* Experimental: 6 celdas es pesado para casi todos los móviles. La reproducción puede ser limitada y la exportación usa menor resolución.</string>
+
+    <string name="tab_cells">Celdas</string>
+    <string name="tab_design">Diseño</string>
+    <string name="tab_extras">Extras</string>
+    <string name="cells_hint">Toca una celda para seleccionarla. Mantén pulsado y arrastra una celda sobre otra para intercambiarlas.</string>
+    <string name="empty_cell">Vacía</string>
+    <string name="record">Grabar</string>
+    <string name="rerecord">Regrabar</string>
+    <string name="import_video">Importar vídeo</string>
+    <string name="edit_cell">Editar celda</string>
+    <string name="clear_cell">Vaciar celda</string>
+    <string name="over_budget">Este dispositivo solo puede decodificar algunos vídeos a la vez. Las celdas sobrantes se ven como marcador en la vista previa y la exportación podría fallar en este dispositivo.</string>
+    <string name="err_bad_video">Ese archivo no es un vídeo válido.</string>
+    <string name="err_import">No se pudo importar el archivo.</string>
+
+    <string name="tab_trim">Recorte</string>
+    <string name="tab_frame">Encuadre</string>
+    <string name="tab_audio">Audio</string>
+    <string name="tab_filters">Filtros</string>
+    <string name="pinch_hint">Pellizca para hacer zoom, arrastra para mover</string>
+    <string name="trim_info">Inicio %1$s · Fin %2$s · Duración %3$s</string>
+    <string name="zoom">Zoom</string>
+    <string name="flip_h">Voltear H</string>
+    <string name="flip_v">Voltear V</string>
+    <string name="reset_frame">Restablecer encuadre</string>
+    <string name="custom_border">Borde propio para esta celda</string>
+    <string name="thickness">Grosor</string>
+    <string name="speed">Velocidad</string>
+    <string name="mute">Silenciar</string>
+    <string name="sync_offset">Offset de sincronización</string>
+    <string name="offset_hint">Salta este tiempo del inicio de los clips grabados para compensar la latencia de los auriculares (Bluetooth). Ajusta de oído.</string>
+    <string name="brightness">Brillo</string>
+    <string name="contrast">Contraste</string>
+    <string name="saturation">Saturación</string>
+    <string name="sharpness">Nitidez</string>
+    <string name="apply_all">Aplicar a todas las celdas</string>
+    <string-array name="filter_names">
+        <item>Original</item>
+        <item>B/N</item>
+        <item>Sepia</item>
+        <item>Vintage</item>
+        <item>Cálido</item>
+        <item>Frío</item>
+        <item>Alto contraste</item>
+        <item>Viñeta</item>
+        <item>Blur</item>
+        <item>Pixelado</item>
+        <item>Glitch / VHS</item>
+        <item>Espejo</item>
+        <item>Invertir</item>
+    </string-array>
+
+    <string name="presets">Presets de estilo</string>
+    <string name="save_preset">Guardar preset</string>
+    <string name="background">Fondo</string>
+    <string name="bg_solid">Sólido</string>
+    <string name="bg_gradient">Degradado</string>
+    <string name="bg_image">Imagen</string>
+    <string name="third_color">Usar un tercer color</string>
+    <string name="angle">Ángulo</string>
+    <string name="pick_image">Elegir imagen</string>
+    <string name="spacing">Separación</string>
+    <string name="gap">Separación entre celdas</string>
+    <string name="margin">Margen exterior</string>
+    <string name="borders">Bordes</string>
+    <string name="radius">Esquinas redondeadas</string>
+    <string name="effects">Efectos</string>
+    <string name="shadow">Sombra</string>
+    <string name="glow">Glow</string>
+    <string name="glow_color">Color del glow</string>
+    <string name="entry_anim">Animación de entrada</string>
+    <string name="anim_fade">Fundido</string>
+    <string name="anim_slide">Deslizar</string>
+    <string name="anim_zoom">Zoom</string>
+    <string name="stagger">Retardo entre celdas</string>
+
+    <string name="music">Música de fondo</string>
+    <string name="add_music">Añadir música</string>
+    <string name="change_music">Cambiar música</string>
+    <string name="title_overlay">Título</string>
+    <string name="title_text">Texto del título</string>
+
+    <string name="recording_cell">Grabando celda %1$d</string>
+    <string name="perm_title">Se necesita acceso a la cámara</string>
+    <string name="perm_body">VidGrid graba cada celda con tu cámara y micrófono, solo mientras estás en esta pantalla. Nada sale de tu dispositivo.</string>
+    <string name="grant">Conceder acceso</string>
+    <string name="headphones_tip">Consejo: usa auriculares para que el micrófono no capte el sonido de las demás celdas.</string>
+    <string name="visual_only">Solo guía visual</string>
+    <string name="guide_limit">Este dispositivo solo puede reproducir %1$d guía(s) mientras graba.</string>
+    <string name="err_camera">La cámara no está disponible o la está usando otra app.</string>
+    <string name="err_space">No hay suficiente espacio libre.</string>
+    <string name="err_record">La grabación ha fallado. Inténtalo de nuevo.</string>
+
+    <string name="export_channel">Exportación</string>
+    <string name="exporting">Exportando…</string>
+    <string name="export_done">Exportación terminada</string>
+    <string name="export_failed">La exportación ha fallado</string>
+    <string name="export_cancelled">Exportación cancelada.</string>
+    <string name="export_bg_hint">Puedes salir de esta pantalla; la exportación continúa en segundo plano.</string>
+    <string name="saved_in">Guardado en Movies/MosaicDSK</string>
+    <string name="resolution">Resolución</string>
+    <string name="bitrate">Bitrate</string>
+    <string name="start_export">Iniciar exportación</string>
+    <string name="experimental_res">6 celdas: la resolución se limita a 720p.</string>
+    <string name="err_decoder">Este dispositivo no pudo decodificar el vídeo de la celda %1$s (códec no soportado o demasiados decodificadores a la vez).</string>
+
+    <string name="theme">Tema</string>
+    <string name="theme_auto">Automático</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_oled">OLED</string>
+    <string name="accent">Color de acento</string>
+    <string name="recording">Grabación</string>
+    <string name="countdown">Cuenta atrás</string>
+    <string name="default_offset">Offset de sincronización por defecto</string>
+    <string name="replay_tutorial">Repetir tutorial</string>
+    <string name="about">Acerca de</string>
+    <string name="made_with">Made with ❤️ by</string>
+
+    <string name="tut1_t">Mosaicos de vídeo</string>
+    <string name="tut1_b">Pon varios vídeos en una sola pantalla. Elige un diseño y una relación de aspecto y rellena cada celda.</string>
+    <string name="tut2_t">Graba sincronizado</string>
+    <string name="tut2_b">Graba cada celda mientras se reproducen las demás, para que sonido y movimiento coincidan. El vídeo más largo marca la duración del mosaico y la grabación se para sola cuando acaban las guías, así que el primero que grabes suele fijar la duración. Usa auriculares para el mejor resultado.</string>
+    <string name="tut3_t">Edita cada celda</string>
+    <string name="tut3_b">Recorta, haz zoom, voltea, cambia velocidad y volumen y aplica filtros en vivo a cada celda.</string>
+    <string name="tut4_t">Hazlo tuyo</string>
+    <string name="tut4_b">Fondos, bordes, esquinas redondeadas, glow, animaciones, música y un título. Guarda tus estilos como presets.</string>
+    <string name="tut5_t">Exporta y comparte</string>
+    <string name="tut5_b">Exporta un MP4 de hasta 1080p a Movies/MosaicDSK y compártelo donde quieras.</string>
+
+    <!-- Ayuda -->
+    <string name="help">Ayuda</string>
+    <string name="help_intro">¡Bienvenido! Aquí tienes todo lo que puede hacer VidGrid. Toca una tarjeta para abrirla.</string>
+    <string name="help_footer">Consejo: casi todo tiene deshacer/rehacer (flechas de arriba) y tu proyecto se guarda solo.</string>
+    <string name="help1_t">🎬 Lo básico</string>
+    <string name="help1_b">1. Toca “Nuevo proyecto”, elige un diseño (de 2 a 4 celdas, 6 es experimental) y una relación de aspecto (9:16 para historias, 1:1, 16:9 o 4:5).\n2. Toca cada celda para grabarla con la cámara o importar un vídeo.\n3. Dale estilo y toca la flecha de descarga para exportar un MP4.</string>
+    <string name="help2_t">🎙️ Graba sincronizado</string>
+    <string name="help2_b">Al grabar una celda, las demás se reproducen como guía para que cantes, bailes o reacciones a tiempo.\n• 👁 ojo: muestra esa celda como guía.\n• 🔊 altavoz: oyes su sonido (¡usa auriculares!).\n• “Solo guía visual” silencia todas las guías.\n• Cuenta atrás: 0, 3, 5 o 10 segundos antes de empezar.\n• Offset de sincronización: con auriculares Bluetooth la guía llega tarde. Súbelo hasta que tu grabación encaje.\nLa grabación se para sola cuando acaban las guías, o toca el botón.\n• Toca ▶ en una guía (o “Ver guías”) para ver los vídeos antes de grabar.\n⏱ Duración total: el vídeo más largo marca la duración de todo el mosaico y los más cortos se quedan congelados en su último fotograma. Como la grabación termina cuando acaban las guías, el primer vídeo que grabes normalmente fija la duración del resto.</string>
+    <string name="help3_t">✂️ Edita una celda</string>
+    <string name="help3_b">Selecciona una celda y toca “Editar celda”.\n• Recorte: arrastra los tiradores de la tira. Usa ±10/100 ms para afinar.\n• Encuadre: pellizca para hacer zoom y arrastra la vista previa para recolocar. Voltea y gira.\n• Audio: velocidad 0.5x/1x/2x, volumen, silenciar y offset.\n• Filtros: B/N, sepia, vintage, glitch/VHS… en vivo. “Aplicar a todas” copia el look a todas las celdas.</string>
+    <string name="help4_t">🎨 Diseño</string>
+    <string name="help4_b">La pestaña Diseño cambia todo el mosaico: fondo (sólido, degradado o imagen), separación y margen, bordes, esquinas redondeadas, sombra o glow y una animación de entrada con retardo entre celdas. Guarda tus favoritos como presets (Neon, Retro, Minimal…).</string>
+    <string name="help5_t">🎵 Música y título</string>
+    <string name="help5_b">En Extras puedes añadir música de fondo (se repite y ajustas su volumen) y un título con color, tamaño, fuente y posición.</string>
+    <string name="help6_t">📤 Exporta y comparte</string>
+    <string name="help6_b">Toca la flecha de descarga, elige 720p o 1080p y un bitrate, y empieza. Sigue en segundo plano con una notificación. El vídeo se guarda en Movies/MosaicDSK y puedes compartirlo al momento.</string>
+    <string name="help7_t">💡 Trucos</string>
+    <string name="help7_b">• Mantén pulsada una celda en la vista previa y arrástrala sobre otra para intercambiarlas.\n• Si los vídeos duran distinto, los más cortos se quedan congelados en su último fotograma.\n• ¿Demasiadas celdas en un móvil antiguo? Prueba con menos celdas o 720p.\n• Puedes repetir el tutorial de inicio cuando quieras con el botón de abajo.</string>
+    <string name="intro_card">Pantalla inicial</string>
+    <string name="outro_card">Pantalla final</string>
+    <string name="card_enable">Mostrar</string>
+    <string name="card_text">Texto</string>
+    <string name="card_duration">Duración</string>
+    <string name="card_preview">Vista previa</string>
+    <string name="random_style">Estilo aleatorio</string>
+    <string name="help8_t">🎲 Sorpréndeme</string>
+    <string name="help8_b">En la pestaña Diseño, toca el dado de abajo a la derecha de la vista previa para aleatorizar todo el estilo (colores, separación, bordes, glow, animación). Sigue tirando hasta que te guste y toca el icono de guardar para conservarlo como preset. Deshacer recupera la tirada anterior.</string>
+    <string name="help9_t">🎞️ Pantallas de inicio y final</string>
+    <string name="help9_b">En Extras puedes añadir una pantalla de texto animado antes y después del mosaico. Elige una plantilla (títulos, intros, créditos, gracias), edita los textos y ajusta la duración. Toca Vista previa para verla.</string>
+    <string name="exit_title">¿Salir de VidGrid?</string>
+    <string name="exit_body">Tus proyectos se guardan automáticamente.</string>
+    <string name="exit">Salir</string>
+    <string name="pick_template">Seleccionar plantilla</string>
+    <string name="fullscreen">Pantalla completa</string>
+    <string name="maximize">Maximizar panel</string>
+    <string name="minimize">Minimizar panel</string>
+    <string name="tcat_chapters">Capítulos</string>
+    <string name="tcat_countdown">Cuentas atrás</string>
+    <string name="tcat_credits">Créditos</string>
+    <string name="tcat_cta">Llamadas a la acción</string>
+    <string name="tcat_intros">Intros</string>
+    <string name="tcat_labels">Nombre y lugar</string>
+    <string name="tcat_lower">Tercios inferiores</string>
+    <string name="tcat_outros">Cierres</string>
+    <string name="tcat_quotes">Citas</string>
+    <string name="tcat_subs">Subtítulos con estilo</string>
+    <string name="tcat_titles">Títulos</string>
+    <string name="tcat_trend">Hot</string>
+    <string name="tcat_cute">Divertidas</string>
+    <string name="all">Todas</string>
+    <string name="card_bg">Fondo de esta pantalla</string>
+    <string name="bg_project">Proyecto</string>
+    <string name="leave_title">¿Guardar los cambios?</string>
+    <string name="leave_body">Tienes cambios sin guardar en este proyecto.</string>
+    <string name="leave">Salir</string>
+    <string name="stay">Seguir editando</string>
+    <string name="test_guides">Ver guías</string>
+    <string name="stop_guides">Parar</string>
+    <string name="save">Guardar</string>
+    <string name="dont_save">No guardar</string>
+    <string name="saved">Guardado</string>
+    <string name="home_empty_title">Crea tu primer mosaico de vídeo</string>
+    <string name="home_empty_body">Graba cada celda mientras se reproducen las demás, añade filtros y estilos y exporta un MP4 listo para compartir.</string>
+    <string name="feat_sync">Grabación sincronizada</string>
+    <string name="feat_filters">Filtros en vivo</string>
+    <string name="feat_export">MP4 hasta 1080p</string>
+    <string name="how_it_works">¿Cómo funciona?</string>
+    <string name="view_all">Administrar proyectos</string>
+    <string name="projects_manager">Proyectos</string>
+    <string name="search_projects">Buscar proyectos</string>
+    <string name="sort_date">Recientes</string>
+    <string name="sort_name">Nombre</string>
+    <string name="sort_duration">Duración</string>
+    <string name="projects_count">%1$d proyectos</string>
+    <string name="trash">Papelera</string>
+    <string name="trash_empty">Vaciar papelera</string>
+    <string name="trash_empty_confirm">Todos los proyectos de la papelera se borrarán para siempre.</string>
+    <string name="trash_none">La papelera está vacía.</string>
+    <string name="trash_note">Los proyectos borrados se conservan %1$d días y se pueden restaurar.</string>
+    <string name="trash_days_left">Quedan %1$d días</string>
+    <string name="restore">Restaurar</string>
+    <string name="delete_forever">Borrar para siempre</string>
+    <string name="delete_forever_confirm">¿Borrar “%1$s” para siempre? No se puede deshacer.</string>
+    <string name="back_to_list">Volver a la lista</string>
+    <string name="apply">Aplicar</string>
+    <string name="replay">Repetir</string>
+    <string name="no_empty_cell">No hay ninguna celda vacía donde duplicar.</string>
+    <string name="short_warn">⚠ La(s) celda(s) %1$s duran mucho menos que el resto y se quedarán congeladas en su último fotograma.</string>
+</resources>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
