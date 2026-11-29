@@ -92,6 +92,7 @@ import com.dskmusic.vidgrid.R
 import com.dskmusic.vidgrid.Screen
 import com.dskmusic.vidgrid.VidGridApp
 import com.dskmusic.vidgrid.data.Aspects
+import com.dskmusic.vidgrid.data.MediaUtil
 import com.dskmusic.vidgrid.data.Project
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -278,7 +279,14 @@ fun AttributionFooter(modifier: Modifier = Modifier) {
 @Composable
 private fun ProjectCard(p: Project, a: ProjectActions, selecting: Boolean = false, isSel: Boolean = false, onToggle: (() -> Unit)? = null) {
     val thumb by produceState<ImageBitmap?>(null, p.modified) {
-        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(VidGridApp.store.thumb(p.id).path)?.asImageBitmap() }
+        value = withContext(Dispatchers.IO) {
+            // La miniatura siempre existe y está al día: si falta o es anterior al último guardado (p. ej. se cerró la app dentro del editor), se regenera.
+            val f = VidGridApp.store.thumb(p.id)
+            if (!f.exists() || f.lastModified() < p.modified - 1000) {
+                try { MediaUtil.makeThumb(p.select(0), VidGridApp.store.mediaDir(p.id), f) } catch (_: Exception) {}
+            }
+            BitmapFactory.decodeFile(f.path)?.asImageBitmap()
+        }
     }
     var menu by remember { mutableStateOf(false) }
     Card(

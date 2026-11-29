@@ -21,9 +21,18 @@ data class Fx(
     val norm: Boolean = false,           // normalizar volumen
     val fadeIn: Int = 0,                 // ms
     val fadeOut: Int = 0,
+    val aec: Boolean = false,            // quitar el eco de las guías que sonaban al grabar (usa Cell.echoRefs)
 ) {
     val on get() = this != Fx()
 }
+
+/** Una guía que sonaba por el altavoz al grabar una celda: sirve de referencia para quitar su eco. */
+@Serializable
+data class EchoRef(
+    val file: String, val startMs: Long, val endMs: Long, val speed: Float, val vol: Float,
+    /** > 0: la referencia es el metrónomo (no un archivo): [startMs] es la fase del compás al empezar a grabar. */
+    val metroBpm: Int = 0, val metroPulses: Int = 0,
+)
 
 @Serializable
 data class Cell(
@@ -31,6 +40,7 @@ data class Cell(
     val kind: Int = 0,                   // 0 vídeo, 1 imagen fija, 2 GIF animado
     val audio: String? = null,           // celda de solo audio: archivo de audio; [path] es entonces la imagen de fondo (kind 1)
     val fx: Fx = Fx(),
+    val echoRefs: List<EchoRef> = emptyList(),
     val rect: List<Float>? = null,       // posición libre (izq, arriba, der, abajo) en fracciones del lienzo; null = la del diseño
     val z: Int = 0,                      // orden de capas: mayor = por encima
     val overlays: List<Overlay> = emptyList(),   // emojis, formas y stickers dentro de esta celda

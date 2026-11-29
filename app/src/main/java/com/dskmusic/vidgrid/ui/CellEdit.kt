@@ -403,10 +403,10 @@ private fun FxSection(vm: EditorViewModel, i: Int, c: Cell) {
         R.string.fx_chorus to Fx(chorus = 0.7f),
         R.string.fx_echo to Fx(echo = 0.6f),
     )
-    val base = fx.copy(aSpeed = 1f, fadeIn = 0, fadeOut = 0)
+    val base = fx.copy(aSpeed = 1f, fadeIn = 0, fadeOut = 0, aec = false)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         presets.forEach { (r, p) ->
-            FilterChip(base == p, { set("fxpre") { cur -> p.copy(aSpeed = cur.aSpeed, fadeIn = cur.fadeIn, fadeOut = cur.fadeOut) } }, { Text(stringResource(r), maxLines = 1, softWrap = false) })
+            FilterChip(base == p, { set("fxpre") { cur -> p.copy(aSpeed = cur.aSpeed, fadeIn = cur.fadeIn, fadeOut = cur.fadeOut, aec = cur.aec) } }, { Text(stringResource(r), maxLines = 1, softWrap = false) })
         }
     }
 
@@ -420,7 +420,7 @@ private fun FxSection(vm: EditorViewModel, i: Int, c: Cell) {
         add(R.string.fx_robot to (fx.robot > 0f))
         add(R.string.fx_t_eq to (fx.bass != 0f || fx.treble != 0f))
         add(R.string.fx_t_fade to (fx.fadeIn > 0 || fx.fadeOut > 0))
-        add(R.string.fx_t_clean to (fx.denoise || fx.norm))
+        add(R.string.fx_t_clean to (fx.denoise || fx.norm || fx.aec))
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         sections.forEach { (r, on) ->
@@ -448,6 +448,13 @@ private fun FxSection(vm: EditorViewModel, i: Int, c: Cell) {
             LabeledSlider(stringResource(R.string.fx_fade_out), fx.fadeOut / 1000f, 0f..5f, String.format("%.1f s", fx.fadeOut / 1000f)) { v -> set("fxfo") { it.copy(fadeOut = (v * 10).roundToInt() * 100) } }
         }
         else -> {
+            if (c.echoRefs.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.fx_aec), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    Switch(fx.aec, { on -> set("fxa") { it.copy(aec = on) } })
+                }
+                Text(stringResource(R.string.fx_aec_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.fx_denoise), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
                 Switch(fx.denoise, { on -> set("fxd") { it.copy(denoise = on) } })

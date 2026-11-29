@@ -118,7 +118,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         saveJob?.cancel()
         // La miniatura se renueva si se guardan cambios (o si aún no tiene): con la última imagen del editor si no es oscura.
         val keep = userSaved || (!discard && dirty)
-        val wantThumb = !discard && (dirty || !store.thumb(p.id).exists())
+        val wantThumb = !discard && (dirty || userSaved || !store.thumb(p.id).exists())
         val cap = capture
         if (wantThumb && cap != null) cap { bmp -> finishClose(p, wantThumb, bmp, keep, onDone) } else finishClose(p, wantThumb, null, keep, onDone)
     }
@@ -144,14 +144,14 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Asigna a una celda un archivo ya presente en la carpeta media (grabado o importado). */
-    fun setCellMedia(i: Int, file: String, recordedFront: Boolean?, offsetMs: Int, label: String = "") {
+    fun setCellMedia(i: Int, file: String, recordedFront: Boolean?, offsetMs: Int, label: String = "", refs: List<com.dskmusic.vidgrid.data.EchoRef> = emptyList()) {
         val f = File(dir, file)
         viewModelScope.launch {
             val info = withContext(Dispatchers.IO) { MediaUtil.anyInfo(f) }
             if (info == null) { f.delete(); error = com.dskmusic.vidgrid.R.string.err_bad_video; return@launch }
             edit {
                 it.withCell(i) { _ ->
-                    Cell(path = file, kind = MediaUtil.kindOf(f), name = label.ifBlank { if (recordedFront != null) "Rec " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()) else file }, durationMs = info.durationMs, vw = info.w, vh = info.h, flipH = recordedFront == true, syncOffsetMs = if (recordedFront != null) offsetMs else 0)
+                    Cell(path = file, kind = MediaUtil.kindOf(f), name = label.ifBlank { if (recordedFront != null) "Rec " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()) else file }, durationMs = info.durationMs, vw = info.w, vh = info.h, flipH = recordedFront == true, syncOffsetMs = if (recordedFront != null) offsetMs else 0, echoRefs = refs, fx = com.dskmusic.vidgrid.data.Fx(aec = refs.isNotEmpty()))
                 }
             }
         }
@@ -168,7 +168,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Convierte la celda [i] en una celda de solo audio: [audio] ya grabado + fondo. */
-    fun setAudioCell(i: Int, audio: String, spec: BgSpec, offsetMs: Int) {
+    fun setAudioCell(i: Int, audio: String, spec: BgSpec, offsetMs: Int, refs: List<com.dskmusic.vidgrid.data.EchoRef> = emptyList()) {
         val id = project?.id ?: return
         val f = File(dir, audio)
         viewModelScope.launch {
@@ -176,7 +176,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             val info = bg?.let { withContext(Dispatchers.IO) { MediaUtil.anyInfo(File(dir, it)) } }
             if (bg == null || info == null || dur <= 0) { f.delete(); error = com.dskmusic.vidgrid.R.string.err_record; return@launch }
             val label = "Audio " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
-            edit { it.withCell(i) { _ -> Cell(path = bg, kind = 1, audio = audio, name = label, durationMs = dur, vw = info.w, vh = info.h, syncOffsetMs = offsetMs) } }
+            edit { it.withCell(i) { _ -> Cell(path = bg, kind = 1, audio = audio, name = label, durationMs = dur, vw = info.w, vh = info.h, syncOffsetMs = offsetMs, echoRefs = refs, fx = com.dskmusic.vidgrid.data.Fx(aec = refs.isNotEmpty())) } }
         }
     }
 
