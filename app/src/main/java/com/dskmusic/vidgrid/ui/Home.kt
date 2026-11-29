@@ -296,7 +296,7 @@ private fun ProjectCard(p: Project, a: ProjectActions, selecting: Boolean = fals
             Column(Modifier.weight(1f)) {
                 Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "${Aspects.labels[p.aspect]} · ${fmtTime(p.durationMs)} · " + DateFormat.getDateInstance(DateFormat.SHORT).format(Date(p.modified)),
+                    "${Aspects.labels[p.aspect]} · ${fmtTime(p.totalMs)} · " + DateFormat.getDateInstance(DateFormat.SHORT).format(Date(p.modified)),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -326,7 +326,7 @@ private fun ProjectManager(
     var purgeAsk by remember { mutableStateOf<Project?>(null) }
     var emptyAsk by remember { mutableStateOf(false) }
     val shown = projects.filter { it.name.contains(query, ignoreCase = true) }.let { l ->
-        when (sort) { 1 -> l.sortedBy { it.name.lowercase() }; 2 -> l.sortedByDescending { it.durationMs }; else -> l.sortedByDescending { it.modified } }
+        when (sort) { 1 -> l.sortedBy { it.name.lowercase() }; 2 -> l.sortedByDescending { it.totalMs }; else -> l.sortedByDescending { it.modified } }
     }
     Dialog({ if (trashView) trashView = false else onClose() }, DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -411,6 +411,7 @@ private fun ProjectManager(
         )
     }
 }
+
 
 
 

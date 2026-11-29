@@ -115,8 +115,13 @@ class ProjectStore(private val ctx: Context) {
     /** Borra de media los archivos que el proyecto ya no referencia. */
     fun cleanup(p: Project) {
         val used = buildSet {
-            p.cells.forEach { it.path?.let(::add) }
-            listOf(p.music, p.musicIntro, p.musicMain, p.musicOutro).forEach { m -> m.path?.let(::add) }; p.style.bgImage?.let(::add); p.intro.bgImage?.let(::add); p.overlays.filter { it.kind == 2 }.forEach { add(it.content) }; p.outro.bgImage?.let(::add)
+            listOf(p.music, p.musicIntro, p.musicMain, p.musicOutro).forEach { m -> m.path?.let(::add) }
+            // Todas las escenas: lo que solo usa una escena que no está abierta tampoco se borra.
+            p.allScenes.forEach { s ->
+                s.cells.forEach { c -> c.path?.let(::add); c.overlays.filter { it.kind == 2 }.forEach { add(it.content) } }
+                s.overlays.filter { it.kind == 2 }.forEach { add(it.content) }
+                s.style.bgImage?.let(::add); s.intro.bgImage?.let(::add); s.outro.bgImage?.let(::add); s.sceneMusic.path?.let(::add)
+            }
         }
         mediaDir(p.id).listFiles().orEmpty().filter { it.name !in used }.forEach { it.delete() }
     }

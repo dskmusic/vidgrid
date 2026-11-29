@@ -202,8 +202,9 @@ object Exporter {
 
     /** Exporta y devuelve el Uri/archivo final en Movies/VidGrid. Bloqueante: llamar desde un hilo de fondo. */
     fun export(ctx: Context, p: Project, dir: File, opt: ExportOptions, onProgress: (Float) -> Unit, cancelled: () -> Boolean): Uri {
-        val totalMs = p.durationMs
-        val short = if (p.cells.size > 4) minOf(opt.shortSide, 720) else opt.shortSide
+        val scenes = p.sceneProjects()
+        val totalMs = scenes.sumOf { it.durationMs }
+        val short = if (p.maxCells > 4) minOf(opt.shortSide, 720) else opt.shortSide
         val (w0, h0) = outputSize(p, short)
         // Algunos codificadores hardware rechazan tamaños no alineados: si el tamaño no está soportado se redondea a múltiplos de 16.
         val caps = try {
@@ -216,11 +217,11 @@ object Exporter {
         var muxer: MediaMuxer? = null
         var venc: MediaCodec? = null
         var egl: EglCore? = null
-        val decs = arrayOfNulls<CellSource>(MAX_CELLS)
+        var decs = arrayOfNulls<CellSource>(MAX_CELLS)
         val thread = HandlerThread("vg-frames").apply { start() }
         try {
             // 1) audio
-            val pcm = AudioMix.mix(p, dir, totalMs, cancelled)
+            val pcm = AudioMix.mix(p, scenes, dir, totalMs, cancelled)
             onProgress(0.05f)
             val audio = pcm?.let { AudioMix.encodeAac(it, cancelled) }
             onProgress(0.10f)
@@ -241,19 +242,7 @@ object Exporter {
             val gl = MosaicGl(ctx)
             gl.init()
 
-            // 3) decodificadores de cada celda
             val handler = Handler(thread.looper)
-            p.cells.forEachIndexed { i, c ->
-                if (!c.hasMedia || i >= MAX_CELLS) return@forEachIndexed
-                val d: CellSource = try {
-                    if (c.kind != 0) StillSource(File(dir, c.path!!), c.kind, gl.oesTex[i], gl.st[i], handler, c.effStartMs * 1000)
-                    else CellDecoder(File(dir, c.path!!).path, gl.oesTex[i], gl.st[i], handler, c.effStartMs * 1000, c.endMs * 1000)
-                } catch (e: Exception) {
-                    throw IllegalStateException("DECODER:${i + 1}:${e.message}", e)
-                }
-                decs[i] = d
-                gl.vw[i] = d.width; gl.vh[i] = d.height
-            }
 
             // 4) bucle de fotogramas
             val mux = MediaMuxer(tmp.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
@@ -289,20 +278,50 @@ object Exporter {
                 }
             }
 
-            val frames = (totalMs * opt.fps / 1000).toInt().coerceAtLeast(1)
-            for (f in 0 until frames) {
-                if (cancelled()) throw ExportCancelled()
-                val tUs = f * 1_000_000L / opt.fps
-                for (i in 0 until MAX_CELLS) {
-                    val d = decs[i] ?: continue
-                    val c = p.cells[i]
-                    d.advanceTo(d.effStartUs + (max(0L, tUs - p.introMs * 1000) * c.speed).toLong())
-                    gl.has[i] = d.shown
+            // 5) escena a escena: se abren los decodificadores de la escena, se dibujan sus fotogramas y se liberan antes de la siguiente.
+            val totalFrames = scenes.sumOf { (it.durationMs * opt.fps / 1000).toInt().coerceAtLeast(1) }
+            var doneFrames = 0
+            var baseMs = 0L
+            for ((si, sp) in scenes.withIndex()) {
+                decs = arrayOfNulls(MAX_CELLS)
+                java.util.Arrays.fill(gl.has, false); java.util.Arrays.fill(gl.vw, 0); java.util.Arrays.fill(gl.vh, 0)
+                sp.cells.forEachIndexed { i, c ->
+                    if (!c.hasMedia || i >= MAX_CELLS) return@forEachIndexed
+                    val d: CellSource = try {
+                        if (c.kind != 0) StillSource(File(dir, c.path!!), c.kind, gl.oesTex[i], gl.st[i], handler, c.effStartMs * 1000)
+                        else CellDecoder(File(dir, c.path!!).path, gl.oesTex[i], gl.st[i], handler, c.effStartMs * 1000, c.endMs * 1000)
+                    } catch (e: Exception) {
+                        throw IllegalStateException("DECODER:${if (scenes.size > 1) "${si + 1}." else ""}${i + 1}:${e.message}", e)
+                    }
+                    decs[i] = d
+                    gl.vw[i] = d.width; gl.vh[i] = d.height
                 }
-                gl.draw(w, h, p, dir, tUs / 1000, true)
-                egl.present(tUs * 1000)
-                drain(false)
-                onProgress(0.10f + 0.88f * (f + 1) / frames)
+                try {
+                    val frames = (sp.durationMs * opt.fps / 1000).toInt().coerceAtLeast(1)
+                    val prev = scenes.getOrNull(si - 1)
+                    for (f in 0 until frames) {
+                        if (cancelled()) throw ExportCancelled()
+                        val localUs = f * 1_000_000L / opt.fps
+                        for (i in 0 until MAX_CELLS) {
+                            val d = decs[i] ?: continue
+                            val c = sp.cells[i]
+                            val ct = localUs - (sp.introMs + sp.cellStart(i)) * 1000
+                            d.advanceTo(d.effStartUs + (max(0L, ct) * c.speed).toLong())
+                            gl.has[i] = d.shown
+                        }
+                        gl.draw(w, h, sp, dir, localUs / 1000, true)
+                        val dip = com.dskmusic.vidgrid.data.dipAlpha(localUs / 1000, sp.durationMs, sp.transition, sp.transMs, prev?.transition ?: 0, prev?.transMs ?: 0, si < scenes.lastIndex)
+                        if (dip > 0.001f) gl.dip(w, h, dip)
+                        egl.present((baseMs * 1000 + localUs) * 1000)
+                        drain(false)
+                        doneFrames++
+                        onProgress(0.10f + 0.88f * doneFrames / totalFrames)
+                    }
+                } finally {
+                    decs.forEach { it?.release() }
+                    decs = arrayOfNulls(MAX_CELLS)
+                }
+                baseMs += sp.durationMs
             }
             enc.signalEndOfInputStream()
             drain(true)

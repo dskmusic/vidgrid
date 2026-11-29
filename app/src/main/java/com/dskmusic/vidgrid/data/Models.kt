@@ -37,6 +37,7 @@ data class Cell(
     val borderOverride: Boolean = false,
     val borderW: Float = 0f,
     val borderColor: Int = 0xFFFFFFFF.toInt(),
+    val startMs: Long = 0,               // inicio dentro del mosaico (solo en el modo "inicios propios")
 ) {
     val hasMedia get() = path != null
     val endMs get() = if (trimEndMs <= 0) durationMs else min(trimEndMs, durationMs)
@@ -91,20 +92,67 @@ data class Project(
     val titleFont: Int = 0,
     val intro: CardSpec = CardSpec(template = "title_clean"),
     val outro: CardSpec = CardSpec(template = "outro_thanks"),
+    // ---- Escena actual (los campos layout/cells/style/overlays/intro/outro de arriba y estos son los de la escena que se edita) ----
+    val playMode: Int = 0,               // 0 todas las celdas a la vez, 1 inicio propio por celda, 2 una tras otra
+    val waitHidden: Boolean = false,     // celdas que aún no han empezado: ocultas (si no, se ve su primer fotograma)
+    val endHide: Boolean = false,        // al terminar una celda se oculta (si no, se queda en su último fotograma)
+    val holdMs: Long = 0,                // tiempo extra manteniendo el último fotograma al final del mosaico
+    val transition: Int = 0,             // paso a la escena siguiente: 0 corte, 1 fundido
+    val transMs: Int = 600,
+    val sceneMusic: Music = Music(),     // pista opcional que solo suena en esta escena
+    /** Resto de escenas (la de la posición [cur] aquí está desactualizada: manda la que está en los campos de arriba). Vacío = una sola escena. */
+    val scenes: List<Scene> = emptyList(),
+    val cur: Int = 0,
     val created: Long = 0,
     val modified: Long = 0,
 ) {
     val ratio get() = Aspects.ratio(aspect)
-    /** Duración del mosaico (celda más larga). */
-    val contentMs get() = max(1000L, cells.maxOfOrNull { it.lenMs } ?: 0L)
+    /** Inicio de la celda [i] dentro del mosaico (ms, sin contar la pantalla inicial). */
+    fun cellStart(i: Int): Long = when (playMode) {
+        1 -> cells.getOrNull(i)?.startMs ?: 0L
+        2 -> cells.take(i).sumOf { it.lenMs }
+        else -> 0L
+    }
+    /** Duración del mosaico: hasta que acaba la última celda, más el tiempo de mantener el último fotograma. */
+    val contentMs get() = max(1000L, (cells.indices.maxOfOrNull { cellStart(it) + cells[it].lenMs } ?: 0L) + holdMs)
     val introMs get() = if (intro.on) intro.durationMs.toLong() else 0L
     val outroMs get() = if (outro.on) outro.durationMs.toLong() else 0L
-    /** Duración total: intro + mosaico + salida. */
+    /** Duración de esta escena: intro + mosaico + salida. */
     val durationMs get() = introMs + contentMs + outroMs
-    val hasAnyMedia get() = cells.any { it.hasMedia }
-    /** Pistas de música activas con su sección de la línea de tiempo. */
+    /** Hay algún vídeo/imagen en cualquier escena. */
+    val hasAnyMedia get() = allScenes.any { s -> s.cells.any { it.hasMedia } }
+
+    // ---- Escenas ----
+    fun toScene() = Scene(layout, cells, style, overlays, intro, outro, playMode, waitHidden, endHide, holdMs, transition, transMs, sceneMusic)
+    fun withScene(s: Scene) = copy(
+        layout = s.layout, cells = s.cells, style = s.style, overlays = s.overlays, intro = s.intro, outro = s.outro,
+        playMode = s.playMode, waitHidden = s.waitHidden, endHide = s.endHide, holdMs = s.holdMs, transition = s.transition,
+        transMs = s.transMs, sceneMusic = s.sceneMusic,
+    )
+    /** Todas las escenas, con la actual al día. */
+    val allScenes: List<Scene> get() = if (scenes.size <= 1) listOf(toScene()) else scenes.mapIndexed { i, s -> if (i == cur) toScene() else s }
+    val sceneCount get() = allScenes.size
+    /** Cada escena como un proyecto independiente (para exportar). */
+    fun sceneProjects(): List<Project> = allScenes.map { withScene(it).copy(scenes = emptyList(), cur = 0) }
+    /** Duración de todo el vídeo: suma de todas las escenas. */
+    val totalMs get() = if (scenes.size <= 1) durationMs else sceneProjects().sumOf { it.durationMs }
+    /** Máximo de celdas con vídeo a la vez en cualquier escena (para decidir la resolución máxima). */
+    val maxCells get() = allScenes.maxOf { it.cells.size }
+    /** Cambia a la escena [i] (la actual se guarda en la lista). */
+    fun select(i: Int): Project {
+        val all = allScenes
+        val k = i.coerceIn(0, all.size - 1)
+        return withScene(all[k]).copy(scenes = if (all.size > 1) all else emptyList(), cur = k)
+    }
+    /** Forma comparable para saber si hay cambios sin guardar: cambiar de escena no cuenta. */
+    fun canon(): Project = if (scenes.size <= 1) copy(scenes = emptyList(), cur = 0, modified = 0) else withScene(Scene()).copy(scenes = allScenes, cur = 0, modified = 0)
+    /** Pistas de música activas con su sección de la línea de tiempo (de esta escena). */
     fun musicTracks(): List<MusicTrack> {
-        if (musicMode == 0) return if (music.on) listOf(MusicTrack(0, music, 0, durationMs)) else emptyList()
+        val multi = scenes.size > 1
+        if (musicMode == 0 || multi) return buildList {
+            if (music.on) add(MusicTrack(0, music, 0, durationMs))
+            if (multi && sceneMusic.on) add(MusicTrack(2, sceneMusic, 0, durationMs))
+        }
         val a = introMs
         val b = introMs + contentMs
         return buildList {
@@ -116,6 +164,32 @@ data class Project(
 
     fun withCell(i: Int, f: (Cell) -> Cell) = copy(cells = cells.mapIndexed { j, c -> if (j == i) f(c) else c })
 }
+
+/** Velo negro (0..1) del fundido entre escenas: sube al final de una escena y baja al principio de la siguiente. */
+fun dipAlpha(localMs: Long, durMs: Long, outTrans: Int, outMs: Int, inTrans: Int, inMs: Int, hasNext: Boolean): Float {
+    var a = 0f
+    if (outTrans == 1 && hasNext) { val half = outMs / 2f; val rem = durMs - localMs; if (rem < half) a = max(a, 1f - rem / half) }
+    if (inTrans == 1) { val half = inMs / 2f; if (localMs < half) a = max(a, 1f - localMs / half) }
+    return a.coerceIn(0f, 1f)
+}
+
+/** Una escena: un mosaico completo con su diseño, celdas, estilo, decoraciones, pantallas inicial/final y modo de reproducción. */
+@Serializable
+data class Scene(
+    val layout: String = "g4",
+    val cells: List<Cell> = emptyList(),
+    val style: Style = Style(),
+    val overlays: List<Overlay> = emptyList(),
+    val intro: CardSpec = CardSpec(),
+    val outro: CardSpec = CardSpec(),
+    val playMode: Int = 0,
+    val waitHidden: Boolean = false,
+    val endHide: Boolean = false,
+    val holdMs: Long = 0,
+    val transition: Int = 0,
+    val transMs: Int = 600,
+    val sceneMusic: Music = Music(),
+)
 
 /** Una pista de música: archivo, volumen, recorte (inicio/fin) y fundidos. */
 @Serializable

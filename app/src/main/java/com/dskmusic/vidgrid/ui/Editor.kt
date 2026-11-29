@@ -96,6 +96,21 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
     var free by remember { mutableStateOf(false) }                // colocación libre de celdas
     val hintOnce = remember { booleanArrayOf(false) }             // el rebote de ayuda del scroll solo una vez
     var panelState by remember { mutableIntStateOf(1) }      // 0 minimizado, 1 normal, 2 maximizado
+    // Reproducir la secuencia de escenas: al acabar una se pasa a la siguiente.
+    var seq by remember { mutableStateOf(false) }
+    var seqTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(m, seq) {
+        m.player.onEnd = if (!seq) null else ({
+            val cur = vm.project
+            if (cur != null && cur.cur < cur.sceneCount - 1) { vm.selectScene(cur.cur + 1); seqTick++ } else seq = false
+        })
+        onDispose { m.player.onEnd = null }
+    }
+    // Al cambiar de escena a mano, el cabezal vuelve al principio (en la secuencia lo gestiona el arranque de la siguiente).
+    LaunchedEffect(p.cur) { if (!seq) { m.player.pause(); m.player.seek(0L) } }
+    LaunchedEffect(seqTick) {
+        if (seqTick > 0 && seq) { kotlinx.coroutines.delay(300); m.player.seek(0L); m.player.play() }
+    }
     var full by remember { mutableStateOf(false) }           // vista previa a pantalla completa
     BackHandler(full) { full = false }
     // Atrás deshace la navegación: primero vuelve a la pestaña Celdas y después sale del editor.
@@ -129,7 +144,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
                 MosaicPreview(m, p, p.ratio, mod) { rects, size ->
                     // Las celdas solo se seleccionan/mueven/graban en la pestaña Celdas.
                     if (tab == 2 && !full) OverlayEditLayer(vm, scope, rects, size, selOv) { selOv = it }
-                    if (tab == 0 && !full) CellOverlay(p, rects, size, sel, actions, free, onRect = { i, rc -> vm.setCellRect(i, rc) }, onTap = { sel = if (sel == it && !free) -1 else it }, onSwap = { a, b -> vm.swapCells(a, b); sel = b })
+                    if (tab == 0 && !full && !m.player.playing) CellOverlay(p, rects, size, sel, actions, free, onRect = { i, rc -> vm.setCellRect(i, rc) }, onTap = { sel = if (sel == it && !free) -1 else it }, onSwap = { a, b -> vm.swapCells(a, b); sel = b })
                 }
             }
             // Dado: estilo aleatorio, fuera del lienzo, encima del contador de tiempo (se puede deshacer y guardar como preset).
@@ -165,6 +180,8 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
             Column(Modifier.weight(1f).hintedScroll(hintOnce, panelState != 0).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (tab) {
                     0 -> {
+                        SceneBar(vm, p) { m.player.pause(); vm.selectScene(0); seq = true; seqTick++ }
+                        Collapsible(R.string.play_mode, p.playMode != 0 || p.holdMs > 0 || p.endHide) { PlayModePanel(vm, p) }
                         if (m.player.overBudget) Text(stringResource(R.string.over_budget), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         Text(stringResource(if (free) R.string.free_hint else R.string.cells_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,7 +196,7 @@ fun EditorScreen(vm: EditorViewModel, nav: Nav, onExit: () -> Unit) {
                             }
                         }
                         // Aviso: celdas mucho más cortas que el resto (se quedan congeladas en el último fotograma).
-                        val shortOnes = p.cells.withIndex().filter { it.value.hasMedia && it.value.lenMs < p.contentMs * 0.6 }.map { it.index + 1 }
+                        val shortOnes = if (p.playMode != 0) emptyList() else p.cells.withIndex().filter { it.value.hasMedia && it.value.lenMs < p.contentMs * 0.6 }.map { it.index + 1 }
                         if (shortOnes.isNotEmpty()) Text(stringResource(R.string.short_warn, shortOnes.joinToString(", ")), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
                     }
                     1 -> DesignPanel(vm)

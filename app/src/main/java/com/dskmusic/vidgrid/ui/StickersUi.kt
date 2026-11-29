@@ -170,7 +170,7 @@ fun StickersPanel(vm: EditorViewModel, p: Project, scope: Int, onScope: (Int) ->
     }
     LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         items(list, key = { it.id }) { o ->
-            FilterChip(o.id == sel, { onSel(o.id) }, { Text(when (o.kind) { 0 -> o.content; 1 -> "◆"; else -> "GIF" }, fontSize = 18.sp) })
+            FilterChip(o.id == sel, { onSel(o.id) }, { Text(when (o.kind) { 0 -> o.content; 1 -> "◆"; 3 -> "T " + o.content.take(6); else -> "GIF" }, fontSize = 18.sp, maxLines = 1) })
         }
     }
     val o = list.firstOrNull { it.id == sel } ?: run {
@@ -181,7 +181,8 @@ fun StickersPanel(vm: EditorViewModel, p: Project, scope: Int, onScope: (Int) ->
     Text(stringResource(R.string.overlay_gesture_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     LabeledSlider(stringResource(R.string.size), o.size, 0.05f..1.2f, "${(o.size * 100).toInt()}%") { v -> edit("sz${o.id}") { it.copy(size = v) } }
     LabeledSlider(stringResource(R.string.rotation), o.rot, -180f..180f, "${o.rot.toInt()}°") { v -> edit("rt${o.id}") { it.copy(rot = v) } }
-    if (o.kind == 1) ColorField(stringResource(R.string.color), o.color) { c -> edit { it.copy(color = c) } }
+    if (o.kind == 3) androidx.compose.material3.OutlinedTextField(o.content, { v -> edit("tx${o.id}") { it.copy(content = v) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.text_label)) })
+    if (o.kind == 1 || o.kind == 3) ColorField(stringResource(R.string.color), o.color) { c -> edit { it.copy(color = c) } }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.flip_h), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
         Switch(o.flip, { on -> edit { it.copy(flip = on) } })
@@ -284,7 +285,7 @@ fun OverlayPicker(dir: File, onDismiss: () -> Unit, onPick: (Overlay) -> Unit) {
                     )
                 }
                 PrimaryTabRow(tab) {
-                    listOf(R.string.tab_emojis, R.string.tab_shapes, R.string.tab_stickers_net).forEachIndexed { i, r -> Tab(tab == i, { tab = i }, selectedContentColor = MaterialTheme.colorScheme.onSurface, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, text = { Text(stringResource(r)) }) }
+                    listOf(R.string.tab_emojis, R.string.tab_shapes, R.string.tab_stickers_net, R.string.tab_text).forEachIndexed { i, r -> Tab(tab == i, { tab = i }, selectedContentColor = MaterialTheme.colorScheme.onSurface, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, text = { Text(stringResource(r)) }) }
                 }
                 when (tab) {
                     0 -> {
@@ -314,6 +315,20 @@ fun OverlayPicker(dir: File, onDismiss: () -> Unit, onPick: (Overlay) -> Unit) {
                                 ShapeCell(s, MaterialTheme.colorScheme.onBackground, Modifier.aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable {
                                     onPick(Overlay(UUID.randomUUID().toString().take(8), 1, s.id, size = 0.25f))
                                 })
+                            }
+                        }
+                    }
+                    3 -> {
+                        var text by remember { mutableStateOf("") }
+                        var color by remember { mutableIntStateOf(0xFFFFFFFF.toInt()) }
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Text(stringResource(R.string.text_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.text_label)) })
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                listOf(0xFFFFFFFF, 0xFF000000, 0xFFFFEB3B, 0xFFFF5252, 0xFF00E5FF, 0xFFFF4081).map { it.toInt() }.forEach { c -> ColorSwatch(c) { color = c } }
+                            }
+                            androidx.compose.material3.Button({ if (text.isNotBlank()) onPick(Overlay(UUID.randomUUID().toString().take(8), 3, text.trim(), size = 0.5f, color = color)) }, Modifier.fillMaxWidth(), enabled = text.isNotBlank()) {
+                                Text(stringResource(R.string.add_text))
                             }
                         }
                     }

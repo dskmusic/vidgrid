@@ -131,17 +131,28 @@ object AudioMix {
     }
 
     /** PCM estéreo 44.1 kHz intercalado de todo el mosaico, o null si no hay ninguna fuente de audio. */
-    fun mix(p: Project, dir: File, totalMs: Long, cancelled: () -> Boolean): ShortArray? {
+    fun mix(p: Project, scenes: List<Project>, dir: File, totalMs: Long, cancelled: () -> Boolean): ShortArray? {
         val total = (totalMs * RATE / 1000).toInt()
         val out = FloatArray(total * 2)
         var any = false
-        for (c in p.cells) {
-            if (!c.hasMedia || c.kind != 0 || c.muted || c.volume <= 0f) continue
-            val pcm = decode(File(dir, c.path!!).path, c.effStartMs * 1000, c.endMs * 1000, cancelled) ?: continue
-            mixInto(out, total, pcm, c.speed, c.volume * p.cellsVol, false, (p.introMs * RATE / 1000).toInt())
-            any = true
+        // Audio de las celdas de cada escena, colocado en su momento (inicio de la escena + intro + inicio propio de la celda).
+        var offMs = 0L
+        for (sp in scenes) {
+            sp.cells.forEachIndexed { i, c ->
+                if (!c.hasMedia || c.kind != 0 || c.muted || c.volume <= 0f) return@forEachIndexed
+                val pcm = decode(File(dir, c.path!!).path, c.effStartMs * 1000, c.endMs * 1000, cancelled) ?: return@forEachIndexed
+                mixInto(out, total, pcm, c.speed, c.volume * p.cellsVol, false, ((offMs + sp.introMs + sp.cellStart(i)) * RATE / 1000).toInt())
+                any = true
+            }
+            offMs += sp.durationMs
         }
-        for (tr in p.musicTracks()) {
+        // Música: con una sola escena como siempre; con varias, la general abarca todo el vídeo y cada escena puede tener la suya.
+        val tracks = if (scenes.size == 1) scenes[0].musicTracks() else buildList {
+            if (p.music.on) add(MusicTrack(0, p.music, 0, totalMs))
+            var o = 0L
+            for (sp in scenes) { if (sp.sceneMusic.on) add(MusicTrack(2, sp.sceneMusic, o, o + sp.durationMs)); o += sp.durationMs }
+        }
+        for (tr in tracks) {
             val m = tr.music
             val pcm = decode(File(dir, m.path!!).path, m.startMs * 1000, m.clipEnd * 1000, cancelled) ?: continue
             mixTrack(out, total, pcm, tr)

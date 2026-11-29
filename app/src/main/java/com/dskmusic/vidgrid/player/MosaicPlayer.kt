@@ -54,8 +54,11 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
     var loopStart = 0L
     var loopEnd = -1L
 
-    private var cellsRun = true
-    private fun local(p: Project, pos: Long) = (pos - p.introMs).coerceAtLeast(0L)
+    /** Tiempo propio de la celda [i] en la posición [pos] (negativo = aún no ha empezado). */
+    private fun cellLocal(p: Project, i: Int, pos: Long) = pos - p.introMs - p.cellStart(i)
+    private fun cellLocal0(p: Project, i: Int, pos: Long) = cellLocal(p, i, pos).coerceAtLeast(0L)
+    /** Se llama al llegar al final (con [onEnd] la reproducción no vuelve a empezar sola: lo decide quien escucha, p. ej. pasar a la escena siguiente). */
+    var onEnd: (() -> Unit)? = null
     private var baseMs = 0L
     private var baseT = 0L
 
@@ -80,7 +83,7 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
             override fun onPlayerError(error: PlaybackException) {
                 val c = project?.cells?.getOrNull(i) ?: return
                 pl.prepare()
-                pl.seekTo((local(p0(), posMs) * c.speed).toLong())
+                pl.seekTo((cellLocal0(p0(), i, posMs) * c.speed).toLong())
             }
         })
         surfaces[i]?.let { pl.setVideoSurface(it) }
@@ -129,8 +132,8 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
                     .setStartPositionMs(c.effStartMs).setEndPositionMs(c.endMs.coerceAtLeast(c.effStartMs + 100)).build()
                 pl.setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(File(dir, c.path!!))).setClippingConfiguration(clip).build())
                 pl.prepare()
-                pl.seekTo((local(p, posMs) * c.speed).toLong())
-                pl.playWhenReady = playing && posMs >= p.introMs
+                pl.seekTo((cellLocal0(p, i, posMs) * c.speed).toLong())
+                pl.playWhenReady = playing && cellLocal(p, i, posMs) >= 0
             }
             pl.setPlaybackParameters(PlaybackParameters(c.speed, c.speed))   // el tono sube con la velocidad, igual que en la exportación
             pl.volume = if (c.muted) 0f else c.volume * p.cellsVol
@@ -150,7 +153,7 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
             val c = p.cells.getOrNull(i) ?: continue
             // El SurfaceTexture se crea después (hilo GL) y se recrea al volver a la app: sin este ajuste el búfer queda en 1×1 y la imagen sale borrosa.
             view.setBufferSize(i, f.bufW, f.bufH)
-            f.draw(sf, c.effStartMs + (local(p, pos) * c.speed).toLong())
+            f.draw(sf, c.effStartMs + (cellLocal0(p, i, pos) * c.speed).toLong())
             needDraw[i] = false
         }
     }
@@ -202,8 +205,7 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
         if (posMs >= endOf(p)) seek(loopStart)
         playing = true
         baseMs = posMs; baseT = SystemClock.elapsedRealtime()
-        cellsRun = posMs >= p.introMs
-        players.forEach { it?.playWhenReady = cellsRun }
+        for (i in 0 until MAX_CELLS) players[i]?.playWhenReady = cellLocal(p, i, posMs) >= 0
         musicApply(p, posMs)
         view.state = RenderState(p, dir, posMs, true)
     }
@@ -223,11 +225,10 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
         baseMs = posMs; baseT = SystemClock.elapsedRealtime()
         for (i in 0 until MAX_CELLS) {
             val c = p.cells.getOrNull(i) ?: continue
-            players[i]?.seekTo((local(p, posMs) * c.speed).toLong())
+            players[i]?.seekTo((cellLocal0(p, i, posMs) * c.speed).toLong())
         }
-        cellsRun = posMs >= p.introMs
         drawFeeders(p, posMs)
-        if (playing) players.forEach { it?.playWhenReady = cellsRun }
+        if (playing) for (i in 0 until MAX_CELLS) players[i]?.playWhenReady = cellLocal(p, i, posMs) >= 0
         musicSeek(p, posMs)
         view.state = RenderState(p, dir, posMs, playing)
     }
@@ -241,20 +242,22 @@ class MosaicPlayer(private val ctx: Context, private val view: MosaicSurfaceView
         val now = SystemClock.elapsedRealtime()
         val pos = baseMs + (now - baseT)
         if (pos >= endOf(p)) {
+            val cb = onEnd
+            if (cb != null) { pause(); cb(); return }
             seek(loopStart)
             return
         }
         posMs = pos
         musicApply(p, pos)
         drawFeeders(p, pos)
-        // Al terminar la intro arrancan los vídeos de las celdas.
-        if (!cellsRun && pos >= p.introMs) { cellsRun = true; players.forEach { it?.playWhenReady = true } }
-        val lpos = local(p, pos)
         for (i in 0 until MAX_CELLS) {
             val pl = players[i] ?: continue
             val c = p.cells.getOrNull(i) ?: continue
+            val lpos = cellLocal0(p, i, pos)
+            // Cada celda arranca en su momento (tras la intro y según el modo de reproducción).
+            if (!pl.playWhenReady && cellLocal(p, i, pos) >= 0) pl.playWhenReady = true
             if (pl.playbackState == Player.STATE_READY && pl.isPlaying && now - lastFix[i] > 3000 &&
-                cellsRun && abs(pl.currentPosition - lpos * c.speed) > 600 && lpos * c.speed < c.endMs - c.effStartMs - 300
+                abs(pl.currentPosition - lpos * c.speed) > 600 && lpos * c.speed < c.endMs - c.effStartMs - 300
             ) {
                 lastFix[i] = now
                 pl.seekTo((lpos * c.speed).toLong())

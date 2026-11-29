@@ -31,10 +31,12 @@ fun MusicSection(vm: EditorViewModel, p: Project) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.importMusic(slot[0], it) } }
     fun pick(s: Int) { slot[0] = s; picker.launch(arrayOf("audio/*")) }
 
-    ChipRow(listOf(stringResource(R.string.music_general), stringResource(R.string.music_per_section)), p.musicMode) { m -> vm.edit { it.copy(musicMode = m) } }
+    val multi = p.sceneCount > 1
+    if (!multi) ChipRow(listOf(stringResource(R.string.music_general), stringResource(R.string.music_per_section)), p.musicMode) { m -> vm.edit { it.copy(musicMode = m) } }
     LabeledSlider(stringResource(R.string.cells_volume), p.cellsVol, 0f..1.5f, "${(p.cellsVol * 100).toInt()}%") { v -> vm.edit("cellsVol") { it.copy(cellsVol = v) } }
-    if (p.musicMode == 0) {
-        MusicEditor(R.string.music_general_track, p.music, { f -> vm.edit("m0") { it.copy(music = f(it.music)) } }) { pick(0) }
+    if (p.musicMode == 0 || multi) {
+        MusicEditor(if (multi) R.string.music_all_scenes else R.string.music_general_track, p.music, { f -> vm.edit("m0") { it.copy(music = f(it.music)) } }) { pick(0) }
+        if (multi) MusicEditor(R.string.music_scene_track, p.sceneMusic, { f -> vm.edit("m4") { it.copy(sceneMusic = f(it.sceneMusic)) } }) { pick(4) }
     } else {
         if (p.intro.on) MusicEditor(R.string.music_intro, p.musicIntro, { f -> vm.edit("m1") { it.copy(musicIntro = f(it.musicIntro)) } }) { pick(1) }
         MusicEditor(R.string.music_main, p.musicMain, { f -> vm.edit("m2") { it.copy(musicMain = f(it.musicMain)) } }) { pick(2) }

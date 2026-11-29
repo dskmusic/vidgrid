@@ -27,7 +27,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     /** Última versión guardada de forma explícita (o la del momento de abrir). El autoguardado va aparte, como red de seguridad. */
     private var saved by mutableStateOf<Project?>(null)
     /** Hay cambios sin guardar respecto a [saved]. */
-    val dirty: Boolean get() = project != null && project != saved
+    val dirty: Boolean get() = project != null && project?.canon() != saved?.canon()
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
@@ -132,7 +132,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                 store.cleanup(s)
                 if (wantThumb) {
                     try {
-                        MediaUtil.makeThumb(s, store.mediaDir(s.id), store.thumb(s.id))
+                        MediaUtil.makeThumb(s.select(0), store.mediaDir(s.id), store.thumb(s.id))
                     } catch (_: Exception) {}
                 }
             }
@@ -184,7 +184,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (name == null || dur <= 0) { error = com.dskmusic.vidgrid.R.string.err_import; return@launch }
             val m = com.dskmusic.vidgrid.data.Music(path = name, name = label.ifBlank { name }, durationMs = dur)
-            edit { pr -> when (slot) { 0 -> pr.copy(music = m); 1 -> pr.copy(musicIntro = m); 2 -> pr.copy(musicMain = m); else -> pr.copy(musicOutro = m) } }
+            edit { pr -> when (slot) { 0 -> pr.copy(music = m); 1 -> pr.copy(musicIntro = m); 2 -> pr.copy(musicMain = m); 4 -> pr.copy(sceneMusic = m); else -> pr.copy(musicOutro = m) } }
         }
     }
 
@@ -219,6 +219,44 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     fun sendToBack(i: Int) = edit { p -> val low = (p.cells.minOfOrNull { it.z } ?: 0) - 1; p.withCell(i) { it.copy(z = low) } }
     /** Vuelve al diseño original: quita las posiciones libres y el orden de capas. */
     fun resetLayout() = edit { p -> p.copy(cells = p.cells.map { it.copy(rect = null, z = 0) }) }
+
+    // ---- Escenas ----
+    /** Cambia de escena sin crear un paso de deshacer ni marcar cambios. */
+    fun selectScene(i: Int) {
+        val cur = project ?: return
+        if (cur.scenes.size > 1 && i == cur.cur) return
+        project = cur.select(i); lastKey = null
+    }
+
+    fun addScene(layoutId: String) = edit { p ->
+        val all = p.allScenes
+        val lay = com.dskmusic.vidgrid.data.Layouts.byId(layoutId)
+        val ns = com.dskmusic.vidgrid.data.Scene(layout = lay.id, cells = List(lay.count) { Cell() }, style = p.style)
+        val list = all + ns
+        p.withScene(ns).copy(scenes = list, cur = list.lastIndex)
+    }
+
+    fun duplicateScene() = edit { p ->
+        val all = p.allScenes
+        val list = all.toMutableList().also { it.add(p.cur + 1, all[p.cur.coerceIn(0, all.lastIndex)]) }
+        p.withScene(list[p.cur + 1]).copy(scenes = list, cur = p.cur + 1)
+    }
+
+    fun deleteScene() = edit { p ->
+        val all = p.allScenes
+        if (all.size <= 1) return@edit p
+        val list = all.filterIndexed { i, _ -> i != p.cur }
+        val k = minOf(p.cur, list.lastIndex)
+        p.withScene(list[k]).copy(scenes = if (list.size > 1) list else emptyList(), cur = if (list.size > 1) k else 0)
+    }
+
+    fun moveScene(dir: Int) = edit { p ->
+        val all = p.allScenes.toMutableList()
+        val j = p.cur + dir
+        if (all.size <= 1 || j !in all.indices) return@edit p
+        val t = all[p.cur]; all[p.cur] = all[j]; all[j] = t
+        p.copy(scenes = all, cur = j)
+    }
 
     fun swapCells(a: Int, b: Int) = edit {
         val l = it.cells.toMutableList()

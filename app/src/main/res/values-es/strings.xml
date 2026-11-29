@@ -344,6 +344,41 @@
     <string name="help_ideas_b">🎸 Dúos y bandas: graba a cada miembro (o cada instrumento) en su celda mientras oyes a los demás. Añade una pantalla de título y compártelo como un solo vídeo.\n\n🎤 Coros y armonías: canta tú todas las voces, una celda por voz, y ajusta después el volumen de cada una.\n\n💃 Baile y retos de fitness: compara el mismo movimiento lado a lado, o monta un “antes / después” en dos celdas.\n\n🎓 Tutoriales y clases: las manos en una celda, la pantalla o el resultado en otra, y emojis o flechas desde Decora.\n\n👨‍👩‍👧 Felicitaciones de familia y amigos: una celda por persona, con intro de cumpleaños y un “gracias” al final. Ideal para regalos y mensajes a distancia.\n\n🌍 Resúmenes de viajes y eventos: mezcla clips, fotos y GIFs de distintos días o personas en una sola cuadrícula.\n\n😂 Memes y reacciones: tu reacción en una celda y un meme o GIF de la biblioteca online en la otra.\n\n🛍️ Productos y redes sociales: compara variantes, enseña antes y después, o llena una cuadrícula 9:16 para Reels, TikTok y Shorts.\n\n💡 Consejo: empieza con el proyecto demo, prueba un preset en Diseño y usa el dado para descubrir estilos que no se te habrían ocurrido.</string>
     <string name="export_eta">Quedan ~%1$s</string>
     <string name="export_eta_calc">Calculando tiempo…</string>
+    <string name="scenes">Escenas</string>
+    <string name="add_scene">Añadir escena</string>
+    <string name="new_scene_layout">Elige el diseño de la nueva escena</string>
+    <string name="scene_of">Escena %1$d de %2$d</string>
+    <string name="dup_scene">Duplicar escena</string>
+    <string name="delete_scene">Borrar escena</string>
+    <string name="delete_scene_confirm">¿Borrar la escena %1$d? Se quitarán sus celdas y decoraciones.</string>
+    <string name="play_sequence">Reproducir todas las escenas</string>
+    <string name="play_mode">Reproducción de las celdas</string>
+    <string name="mode_together">A la vez</string>
+    <string name="mode_own">Inicio propio</string>
+    <string name="mode_sequence">Una tras otra</string>
+    <string name="mode_together_hint">Todas las celdas empiezan a la vez (el mosaico clásico).</string>
+    <string name="mode_own_hint">Cada celda empieza cuando tú decidas: abre una celda y pon su momento de inicio.</string>
+    <string name="mode_sequence_hint">Suena la celda 1, luego la 2, luego la 3… Las demás esperan su turno.</string>
+    <string name="wait_hidden">Ocultar las celdas que aún no han empezado</string>
+    <string name="end_hide">Ocultar una celda al terminar</string>
+    <string name="hold_last">Mantener el fotograma final</string>
+    <string name="hold_last_hint">Tiempo extra al final de la escena mostrando el último fotograma de cada celda. Añade texto, emojis o stickers en Decora y haz que aparezcan en ese tiempo.</string>
+    <string name="cell_start">Inicio en el mosaico</string>
+    <string name="transition">Transición a la siguiente escena</string>
+    <string name="trans_cut">Corte</string>
+    <string name="trans_fade">Fundido a negro</string>
+    <string name="trans_duration">Duración</string>
+    <string name="trans_hint">Se aplica en el vídeo exportado entre esta escena y la siguiente.</string>
+    <string name="music_all_scenes">Música de todo el vídeo</string>
+    <string name="music_scene_track">Música solo de esta escena</string>
+    <string name="tab_text">Texto</string>
+    <string name="text_label">Texto</string>
+    <string name="add_text">Añadir texto</string>
+    <string name="text_hint">Títulos, subtítulos o rótulos. Puedes ponerlos en todo el mosaico o en una celda, y elegir cuándo aparecen y desaparecen.</string>
+    <string name="tut6_t">Escenas y modos de reproducción</string>
+    <string name="tut6_b">Reproduce las celdas a la vez, con inicio propio o una tras otra, y encadena varios mosaicos como escenas con fotograma final, texto, transiciones y música.</string>
+    <string name="help_modes_t">🎞️ Modos, escenas y fotograma final</string>
+    <string name="help_modes_b">🎞️ Modos de reproducción (pestaña Celdas → Reproducción de las celdas):\n• A la vez: todas las celdas empiezan juntas (el mosaico clásico).\n• Inicio propio: abre una celda y pon en qué momento del mosaico empieza.\n• Una tras otra: suena la celda 1, luego la 2, luego la 3… las demás esperan mostrando su primer fotograma (puedes ocultarlas).\nEn cualquier modo puedes ocultar una celda al terminar, o mantener unos segundos el último fotograma de cada celda (Mantener el fotograma final).\n\n🎬 Escenas: cada escena es un mosaico completo con su diseño, celdas, estilo, decoraciones y pantallas inicial y final. Toca un número para cambiar, + para añadir, ◀ ▶ para reordenar, copiar y papelera para duplicar o quitar. “Reproducir todas las escenas” previsualiza la secuencia entera. Todas las escenas comparten la misma proporción.\n\n🏁 Fotograma final de una escena: deja el último fotograma de las celdas (Mantener el fotograma final, con texto o emojis que aparezcan en ese tiempo) o diseña una pantalla de cierre en Extras → Pantalla final.\n\n✨ Entre escenas (Extras → Transición): corte o fundido a negro.\n\n🎵 Música: una pista para todo el vídeo y, si quieres, otra solo para la escena actual (Extras → Música).\n\n🔤 Texto: Decora → Añadir → Texto. Ponlo en todo el mosaico o en una celda y elige cuándo aparece y desaparece.\n\n⚠️ En la vista previa del editor no se ve el fundido entre escenas y la música general se reinicia en cada escena; el vídeo exportado lo hace bien.</string>
 </resources>
 
 
