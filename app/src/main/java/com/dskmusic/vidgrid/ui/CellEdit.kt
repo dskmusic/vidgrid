@@ -2,6 +2,7 @@ package com.dskmusic.vidgrid.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
@@ -46,6 +47,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -69,6 +71,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.dskmusic.vidgrid.R
 import com.dskmusic.vidgrid.data.Cell
+import com.dskmusic.vidgrid.data.Fx
+import com.dskmusic.vidgrid.export.CellFx
 import com.dskmusic.vidgrid.data.MediaUtil
 import com.dskmusic.vidgrid.data.Project
 import com.dskmusic.vidgrid.data.Style
@@ -201,7 +205,7 @@ private fun TrimTab(vm: EditorViewModel, i: Int, c: Cell, m: Mosaic) {
             vm.editCell(i, "cstart") { it.copy(startMs = (v * 10).roundToInt() * 100L) }
         }
     }
-    if (c.kind != 0) {
+    if (c.kind != 0 && c.audio == null) {
         // Imagen o GIF: no hay timeline; se elige cuánto dura en el mosaico.
         Text(stringResource(if (c.kind == 2) R.string.kind_gif else R.string.kind_image), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         LabeledSlider(stringResource(R.string.still_duration), c.durationMs / 1000f, 1f..60f, String.format("%.1f s", c.durationMs / 1000f)) { v ->
@@ -210,8 +214,13 @@ private fun TrimTab(vm: EditorViewModel, i: Int, c: Cell, m: Mosaic) {
         return
     }
     val file = File(vm.dir, c.path!!)
-    val thumbs by produceState<List<ImageBitmap>>(emptyList(), c.path) {
-        value = withContext(Dispatchers.IO) { MediaUtil.filmstrip(file, c.durationMs, 10, 120).map { it.asImageBitmap() } }
+    // Celda de solo audio: sin fotogramas, solo la forma de onda. En vídeo la onda se dibuja encima de los fotogramas.
+    val thumbs by produceState<List<ImageBitmap>>(emptyList(), c.path, c.audio) {
+        value = if (c.audio != null) emptyList() else withContext(Dispatchers.IO) { MediaUtil.filmstrip(file, c.durationMs, 10, 120).map { it.asImageBitmap() } }
+    }
+    val audioSrc: String = c.audio ?: c.path!!
+    val wave by produceState<FloatArray?>(null, audioSrc) {
+        value = withContext(Dispatchers.IO) { CellFx.peaks(File(vm.dir, audioSrc).path, c.durationMs, 240) }
     }
     val dur = c.durationMs
     fun setRange(s: Long, e: Long) {
@@ -227,6 +236,7 @@ private fun TrimTab(vm: EditorViewModel, i: Int, c: Cell, m: Mosaic) {
             m.player.seek(((if (startMoved) s else e) / c.speed).toLong())
         },
         onSeek = { m.player.seek((it / c.speed).toLong()) },
+        wave = wave,
     )
     Text(
         stringResource(R.string.trim_info, fmtTime(c.trimStartMs), fmtTime(c.endMs), fmtTime(c.lenMs)),
@@ -234,6 +244,13 @@ private fun TrimTab(vm: EditorViewModel, i: Int, c: Cell, m: Mosaic) {
     )
     NudgeRow(stringResource(R.string.trim_start)) { d -> setRange(c.trimStartMs + d, c.endMs); m.player.seek(((c.trimStartMs + d) / c.speed).toLong()) }
     NudgeRow(stringResource(R.string.end)) { d -> setRange(c.trimStartMs, c.endMs + d); m.player.seek(((c.endMs + d) / c.speed).toLong()) }
+    if (c.audio != null) {
+        HorizontalDivider()
+        var spec by remember { mutableStateOf(BgSpec()) }
+        Text(stringResource(R.string.bg_change), style = MaterialTheme.typography.labelLarge)
+        BgPicker(spec) { spec = it }
+        OutlinedButton({ vm.setCellBg(i, spec) }, enabled = spec.mode < 2 || spec.uri != null) { Text(stringResource(R.string.apply)) }
+    }
 }
 
 @Composable
@@ -250,7 +267,7 @@ private fun NudgeRow(label: String, onNudge: (Long) -> Unit) {
 @Composable
 fun TrimBar(
     thumbs: List<ImageBitmap>, dur: Long, start: Long, end: Long, pos: Long,
-    onRange: (Long, Long) -> Unit, onSeek: (Long) -> Unit, modifier: Modifier = Modifier,
+    onRange: (Long, Long) -> Unit, onSeek: (Long) -> Unit, modifier: Modifier = Modifier, wave: FloatArray? = null,
 ) {
     val st by rememberUpdatedState(start)
     val en by rememberUpdatedState(end)
@@ -290,6 +307,14 @@ fun TrimBar(
                 drawImage(b, dstOffset = IntOffset((k * cw).toInt(), 0), dstSize = IntSize(cw.toInt() + 1, h.toInt()))
             }
         }
+        if (wave != null && wave.isNotEmpty()) {
+            val bw = w / wave.size
+            val col = if (thumbs.isEmpty()) accent else Color.White.copy(alpha = 0.7f)
+            wave.forEachIndexed { k, v ->
+                val hh = (v * h * 0.45f).coerceAtLeast(1f)
+                drawRect(col, Offset(k * bw, h / 2 - hh), Size(max(bw - 0.6f, 1f), hh * 2))
+            }
+        }
         val xs = start.toFloat() / dur * w
         val xe = end.toFloat() / dur * w
         drawRect(Color.Black.copy(alpha = 0.6f), Offset.Zero, Size(xs, h))
@@ -327,7 +352,7 @@ private fun FrameTab(vm: EditorViewModel, i: Int, c: Cell) {
 
 @Composable
 private fun AudioTab(vm: EditorViewModel, i: Int, c: Cell) {
-    if (c.kind != 0) {
+    if (c.kind != 0 && c.audio == null) {
         Text(stringResource(R.string.no_audio_still), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (c.kind == 2) {
             Text(stringResource(R.string.speed), style = MaterialTheme.typography.labelLarge)
@@ -337,7 +362,7 @@ private fun AudioTab(vm: EditorViewModel, i: Int, c: Cell) {
         }
         return
     }
-    Text(stringResource(R.string.speed), style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.speed) + if (c.kind == 0) " (" + stringResource(R.string.speed_both) + ")" else "", style = MaterialTheme.typography.labelLarge)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         listOf(0.5f, 1f, 2f).forEach { s -> FilterChip(c.speed == s, { vm.editCell(i) { it.copy(speed = s) } }, { Text("${if (s == 1f) "1" else s.toString()}x") }) }
     }
@@ -354,6 +379,89 @@ private fun AudioTab(vm: EditorViewModel, i: Int, c: Cell) {
         }
     }
     Text(stringResource(R.string.offset_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FxSection(vm, i, c)
+}
+
+@Composable
+private fun FxSection(vm: EditorViewModel, i: Int, c: Cell) {
+    val fx = c.fx
+    fun set(tag: String, f: (Fx) -> Fx) = vm.editCell(i, tag) { it.copy(fx = f(it.fx)) }
+    fun pct(v: Float) = "${(v * 100).roundToInt()}%"
+    var sel by remember { mutableIntStateOf(R.string.fx_t_pitch) }
+    HorizontalDivider()
+    Text(stringResource(R.string.fx_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+
+    // Preajustes de un toque (no tocan la velocidad del audio ni los fundidos).
+    val presets = listOf(
+        R.string.fxp_original to Fx(),
+        R.string.fxp_deep to Fx(pitch = -4, bass = 4f),
+        R.string.fxp_high to Fx(pitch = 5),
+        R.string.fxp_robot to Fx(robot = 0.8f, pitch = -2),
+        R.string.fxp_room to Fx(reverb = 0.3f),
+        R.string.fxp_hall to Fx(reverb = 0.8f, echo = 0.2f),
+        R.string.fxp_radio to Fx(denoise = true, bass = -8f, treble = 4f, norm = true),
+        R.string.fx_chorus to Fx(chorus = 0.7f),
+        R.string.fx_echo to Fx(echo = 0.6f),
+    )
+    val base = fx.copy(aSpeed = 1f, fadeIn = 0, fadeOut = 0)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        presets.forEach { (r, p) ->
+            FilterChip(base == p, { set("fxpre") { cur -> p.copy(aSpeed = cur.aSpeed, fadeIn = cur.fadeIn, fadeOut = cur.fadeOut) } }, { Text(stringResource(r), maxLines = 1, softWrap = false) })
+        }
+    }
+
+    // Ajuste fino: una sola sección visible a la vez; el punto marca las que están activas.
+    val sections = buildList {
+        add(R.string.fx_t_pitch to (fx.pitch != 0))
+        if (c.kind == 0) add(R.string.fx_t_speed to (fx.aSpeed != 1f))
+        add(R.string.fx_reverb to (fx.reverb > 0f))
+        add(R.string.fx_chorus to (fx.chorus > 0f))
+        add(R.string.fx_echo to (fx.echo > 0f))
+        add(R.string.fx_robot to (fx.robot > 0f))
+        add(R.string.fx_t_eq to (fx.bass != 0f || fx.treble != 0f))
+        add(R.string.fx_t_fade to (fx.fadeIn > 0 || fx.fadeOut > 0))
+        add(R.string.fx_t_clean to (fx.denoise || fx.norm))
+    }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        sections.forEach { (r, on) ->
+            FilterChip(sel == r, { sel = r }, { Text(stringResource(r) + if (on) " ●" else "", maxLines = 1, softWrap = false) })
+        }
+    }
+    when (sel) {
+        R.string.fx_t_pitch -> LabeledSlider(stringResource(R.string.fx_pitch), fx.pitch.toFloat(), -12f..12f, (if (fx.pitch > 0) "+" else "") + fx.pitch) { v -> set("fxp") { it.copy(pitch = v.roundToInt()) } }
+        R.string.fx_t_speed -> {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { s -> FilterChip(fx.aSpeed == s, { set("fxs") { it.copy(aSpeed = s) } }, { Text("${s}x".replace(".0x", "x"), maxLines = 1, softWrap = false) }) }
+            }
+            Text(stringResource(R.string.audio_speed_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        R.string.fx_reverb -> LabeledSlider(stringResource(R.string.fx_amount), fx.reverb, 0f..1f, pct(fx.reverb)) { v -> set("fxr") { it.copy(reverb = v) } }
+        R.string.fx_chorus -> LabeledSlider(stringResource(R.string.fx_amount), fx.chorus, 0f..1f, pct(fx.chorus)) { v -> set("fxc") { it.copy(chorus = v) } }
+        R.string.fx_echo -> LabeledSlider(stringResource(R.string.fx_amount), fx.echo, 0f..1f, pct(fx.echo)) { v -> set("fxe") { it.copy(echo = v) } }
+        R.string.fx_robot -> LabeledSlider(stringResource(R.string.fx_amount), fx.robot, 0f..1f, pct(fx.robot)) { v -> set("fxo") { it.copy(robot = v) } }
+        R.string.fx_t_eq -> {
+            LabeledSlider(stringResource(R.string.fx_bass), fx.bass, -12f..12f, "${fx.bass.roundToInt()} dB") { v -> set("fxb") { it.copy(bass = v.roundToInt().toFloat()) } }
+            LabeledSlider(stringResource(R.string.fx_treble), fx.treble, -12f..12f, "${fx.treble.roundToInt()} dB") { v -> set("fxt") { it.copy(treble = v.roundToInt().toFloat()) } }
+        }
+        R.string.fx_t_fade -> {
+            LabeledSlider(stringResource(R.string.fx_fade_in), fx.fadeIn / 1000f, 0f..5f, String.format("%.1f s", fx.fadeIn / 1000f)) { v -> set("fxfi") { it.copy(fadeIn = (v * 10).roundToInt() * 100) } }
+            LabeledSlider(stringResource(R.string.fx_fade_out), fx.fadeOut / 1000f, 0f..5f, String.format("%.1f s", fx.fadeOut / 1000f)) { v -> set("fxfo") { it.copy(fadeOut = (v * 10).roundToInt() * 100) } }
+        }
+        else -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.fx_denoise), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                Switch(fx.denoise, { on -> set("fxd") { it.copy(denoise = on) } })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.fx_norm), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                Switch(fx.norm, { on -> set("fxn") { it.copy(norm = on) } })
+            }
+        }
+    }
+    Text(stringResource(R.string.fx_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        OutlinedButton({ set("fxx") { Fx() } }, enabled = fx.on) { Text(stringResource(R.string.fx_reset)) }
+    }
 }
 
 @Composable

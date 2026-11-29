@@ -139,9 +139,12 @@ object AudioMix {
         var offMs = 0L
         for (sp in scenes) {
             sp.cells.forEachIndexed { i, c ->
-                if (!c.hasMedia || c.kind != 0 || c.muted || c.volume <= 0f) return@forEachIndexed
-                val pcm = decode(File(dir, c.path!!).path, c.effStartMs * 1000, c.endMs * 1000, cancelled) ?: return@forEachIndexed
-                mixInto(out, total, pcm, c.speed, c.volume * p.cellsVol, false, ((offMs + sp.introMs + sp.cellStart(i)) * RATE / 1000).toInt())
+                val src = if (c.kind == 0) c.path else c.audio
+                if (!c.hasMedia || src == null || c.muted || c.volume <= 0f) return@forEachIndexed
+                // Con efectos el audio ya viene renderizado (velocidad incluida) y dura lo que la celda.
+                val pcm = (if (c.fx.on) CellFx.render(File(dir, src), c, cancelled) else decode(File(dir, src).path, c.effStartMs * 1000, c.endMs * 1000, cancelled))
+                    ?: return@forEachIndexed
+                mixInto(out, total, pcm, if (c.fx.on) 1f else c.speed, c.volume * p.cellsVol, false, ((offMs + sp.introMs + sp.cellStart(i)) * RATE / 1000).toInt())
                 any = true
             }
             offMs += sp.durationMs

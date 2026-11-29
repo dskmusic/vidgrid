@@ -2,7 +2,10 @@ package com.dskmusic.vidgrid.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.media.MediaRecorder
+import android.os.Build
 import android.os.StatFs
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -153,11 +156,18 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
     var recording by remember { mutableStateOf<Recording?>(null) }
     var cancelled by remember { mutableStateOf(false) }
     var cdJob by remember { mutableStateOf<Job?>(null) }
+    // Solo audio: sin cámara, la celda se queda con un fondo y se graba con el micrófono.
+    var audioOnly by remember { mutableStateOf(false) }
+    val bg = BgSpec()   // fondo por defecto: se cambia luego en el editor de la celda
+    var mr by remember { mutableStateOf<MediaRecorder?>(null) }
+    var audioFile by remember { mutableStateOf<File?>(null) }
 
-    // Guías por defecto: todas las celdas con vídeo hasta el límite de decodificadores.
+    // Guías por defecto: todas las celdas con vídeo hasta el límite de decodificadores (las de solo audio no gastan decodificador).
     LaunchedEffect(Unit) {
         var n = 0
-        p.cells.forEachIndexed { i, c -> if (i != index && c.hasMedia && c.kind == 0 && n < CodecBudget.recordGuides()) { eye[i] = true; n++ } }
+        p.cells.forEachIndexed { i, c ->
+            if (i != index && c.hasMedia && (c.audio != null || (c.kind == 0 && n < CodecBudget.recordGuides()))) { eye[i] = true; if (c.audio == null) n++ }
+        }
     }
     LaunchedEffect(eye.toList(), snd.toList(), visualOnly) {
         for (i in 0 until MAX_CELLS) if (i != index) guides.apply(i, eye[i], snd[i] && !visualOnly)
@@ -166,14 +176,18 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
     val alive = remember { booleanArrayOf(true) }
     DisposableEffect(Unit) {
         view.keepScreenOn = true
-        onDispose { alive[0] = false; view.keepScreenOn = false; recording?.close(); guides.release() }
+        onDispose {
+            alive[0] = false; view.keepScreenOn = false; recording?.close(); guides.release()
+            mr?.let { try { it.stop() } catch (_: Exception) {}; it.release(); audioFile?.delete() }
+        }
     }
 
     // Cámara
-    LaunchedEffect(front) {
+    LaunchedEffect(front, audioOnly) {
         try {
             val provider = ProcessCameraProvider.getInstance(ctx).await(ctx)
             provider.unbindAll()
+            if (audioOnly) { videoCapture = null; return@LaunchedEffect }
             val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
             val recorder = Recorder.Builder()
                 .setQualitySelector(QualitySelector.from(Quality.HD, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))).build()
@@ -211,7 +225,48 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
         tick++
     }
 
+    fun startAudio() {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { errorRes = R.string.err_mic; phase = 0; return }
+        if (StatFs(vm.dir.path).availableBytes < 50L * 1024 * 1024) { errorRes = R.string.err_space; phase = 0; return }
+        val f = File(vm.dir, "r_${System.currentTimeMillis()}.m4a")
+        cancelled = false
+        try {
+            @Suppress("DEPRECATION") val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(ctx) else MediaRecorder()
+            r.setAudioSource(MediaRecorder.AudioSource.MIC)
+            r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            r.setAudioSamplingRate(44100)
+            r.setAudioEncodingBitRate(128_000)
+            r.setOutputFile(f.path)
+            r.prepare(); r.start()
+            mr = r; audioFile = f
+            guides.playAll(); phase = 2
+            val t0 = SystemClock.elapsedRealtime()
+            scope.launch { while (phase == 2) { elapsedMs = SystemClock.elapsedRealtime() - t0; delay(100) } }
+        } catch (e: Exception) {
+            f.delete(); errorRes = R.string.err_record; phase = 0
+        }
+    }
+
+    fun finishAudio(cancel: Boolean) {
+        val r = mr
+        val f = audioFile
+        mr = null
+        var ok = true
+        try { r?.stop() } catch (_: Exception) { ok = false }   // stop() falla si la grabación fue demasiado corta
+        r?.release()
+        guides.pauseAll()
+        if (cancel || !ok || f == null || f.length() < 1024) {
+            f?.delete(); if (!cancel) errorRes = R.string.err_record
+            phase = 0; guides.rewind(); return
+        }
+        prefs.syncOffset = offset
+        vm.setAudioCell(index, f.name, bg, offset)
+        onBack()
+    }
+
     fun startRec() {
+        if (audioOnly) { startAudio(); return }
         val vc = videoCapture ?: run { errorRes = R.string.err_camera; phase = 0; return }
         if (StatFs(vm.dir.path).availableBytes < 150L * 1024 * 1024) { errorRes = R.string.err_space; phase = 0; return }
         val f = File(vm.dir, "r_${System.currentTimeMillis()}.mp4")
@@ -266,7 +321,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
         if (phase == 1) { cdJob?.cancel(); phase = 0; count = 0; return }
         cancelled = cancel
         phase = 3
-        recording?.stop()
+        if (audioOnly) finishAudio(cancel) else recording?.stop()
     }
 
     // Atrás durante la cuenta atrás o la grabación: cancela (descarta el clip) y se queda en la pantalla.
@@ -286,7 +341,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
             IconButton({ if (phase == 0) onBack() else stop(true) }) { Icon(Icons.Default.Close, null, tint = Color.White) }
             Text(stringResource(R.string.recording_cell, index + 1), color = Color.White, modifier = Modifier.weight(1f))
             if (phase == 2) Text(fmtTime(elapsedMs), color = Color(0xFFFF5252), fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 16.dp))
-            IconButton({ front = !front }, enabled = phase == 0) { Icon(Icons.Default.Cameraswitch, null, tint = Color.White) }
+            IconButton({ front = !front }, enabled = phase == 0 && !audioOnly) { Icon(Icons.Default.Cameraswitch, null, tint = Color.White) }
         }
         if (!headphones && guides.activeCount > 0 && !visualOnly) {
             Text(stringResource(R.string.headphones_tip), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = Color(0xFFFFC400), style = MaterialTheme.typography.bodySmall)
@@ -304,16 +359,23 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
                                 .background(Color(0xFF22222A)),
                         ) {
                             if (i == index) {
-                                AndroidView({ previewView }, Modifier.fillMaxSize())
+                                if (audioOnly) BgPreview(bg, Modifier.fillMaxSize()) else AndroidView({ previewView }, Modifier.fillMaxSize())
                             } else if (p.cells.getOrNull(i)?.let { it.hasMedia && it.kind != 0 } == true) {
                                 // Imagen o GIF: siempre visible como guía; el GIF arranca a la vez que la grabación.
                                 LocalStill(File(vm.dir, p.cells[i].path!!), p.cells[i].kind, stillClock)
+                                // Celda de solo audio: su audio es una guía más (solo se puede silenciar).
+                                if (p.cells[i].audio != null) IconButton({ snd[i] = !snd[i]; visualOnly = false }, Modifier.align(Alignment.BottomCenter).size(36.dp), enabled = phase == 0) {
+                                    Icon(if (snd[i] && !visualOnly) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff, null, tint = Color.White)
+                                }
                             } else if (p.cells.getOrNull(i)?.hasMedia == true) {
                                 if (eye[i]) {
-                                    AndroidView(
-                                        factory = { PlayerView(it).apply { useController = false; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM } },
-                                        update = { it.player = guides.players[i] }, modifier = Modifier.fillMaxSize(),
-                                    )
+                                    // key: cada celda/medio tiene su propia vista (nunca se reutiliza la de otra celda).
+                                    androidx.compose.runtime.key(i, p.cells[i].path) {
+                                        AndroidView(
+                                            factory = { android.view.LayoutInflater.from(it).inflate(R.layout.guide_player, null) as PlayerView },
+                                            update = { it.player = guides.players[i] }, modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
                                 }
                                 Row(Modifier.align(Alignment.BottomCenter)) {
                                     if (eye[i]) IconButton({ toggleTile(i) }, Modifier.size(36.dp), enabled = phase == 0) {
@@ -357,6 +419,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
                 Text("⏱", color = Color.White)
                 listOf(0, 3, 5, 10).forEach { s -> FilterChip(cd == s, { cd = s; prefs.countdown = s }, { Text(if (s == 0) "0" else "${s}s", maxLines = 1, softWrap = false) }, enabled = phase == 0) }
             }
+            FilterChip(audioOnly, { audioOnly = !audioOnly }, { Text(stringResource(R.string.audio_only), maxLines = 1, softWrap = false) }, enabled = phase == 0)
             Text(stringResource(R.string.sync_offset) + ": $offset ms", color = Color.White, style = MaterialTheme.typography.labelMedium)
             Slider(offset.toFloat(), { offset = it.toInt() }, Modifier.fillMaxWidth(), valueRange = 0f..1000f, enabled = phase == 0)
         }

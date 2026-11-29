@@ -49,6 +49,11 @@ object MediaUtil {
         else -> loadBitmap(f, 2048)?.let { VideoInfo(5000L, it.width, it.height).also { _ -> it.recycle() } }
     }
 
+    fun audioDuration(f: File): Long {
+        val r = MediaMetadataRetriever()
+        return try { r.setDataSource(f.path); r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L } catch (_: Exception) { 0L } finally { r.release() }
+    }
+
     /** Duración y tamaño (ya girado) de un vídeo, o null si no es un vídeo válido. */
     fun videoInfo(f: File): VideoInfo? {
         val r = MediaMetadataRetriever()
