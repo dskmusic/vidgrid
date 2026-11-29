@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.Slideshow
 import com.dskmusic.vidgrid.R
 import kotlinx.coroutines.launch
 
@@ -42,6 +43,7 @@ fun TutorialScreen(onDone: () -> Unit) {
         Triple(Icons.Default.Headphones, R.string.tut2_t, R.string.tut2_b),
         Triple(Icons.Default.Movie, R.string.tut3_t, R.string.tut3_b),
         Triple(Icons.Default.AutoAwesome, R.string.tut4_t, R.string.tut4_b),
+        Triple(Icons.Default.Slideshow, R.string.tut6_t, R.string.tut6_b),
         Triple(Icons.Default.Download, R.string.tut5_t, R.string.tut5_b),
     )
     val state = rememberPagerState { pages.size }

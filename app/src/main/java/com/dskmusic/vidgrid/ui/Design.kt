@@ -217,7 +217,8 @@ fun ExtrasPanel(vm: EditorViewModel, onPreview: (Int) -> Unit = {}) {
     Collapsible(R.string.intro_card, p.intro.on) { CardSection(R.string.intro_card, p.intro, p, vm, { f -> vm.edit("intro") { it.copy(intro = f(it.intro)) } }) { onPreview(0) } }
     Collapsible(R.string.outro_card, p.outro.on) { CardSection(R.string.outro_card, p.outro, p, vm, { f -> vm.edit("outro") { it.copy(outro = f(it.outro)) } }) { onPreview(1) } }
     androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-    Collapsible(R.string.music, p.music.on || p.musicMain.on) { MusicSection(vm, p) }
+    if (p.sceneCount > 1 && p.cur < p.sceneCount - 1) Collapsible(R.string.transition, p.transition != 0) { SceneTransitionPanel(vm, p) }
+    Collapsible(R.string.music, p.music.on || p.musicMain.on || p.sceneMusic.on) { MusicSection(vm, p) }
     androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
 
 }

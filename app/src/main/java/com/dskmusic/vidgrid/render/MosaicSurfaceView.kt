@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
-class RenderState(val project: Project, val dir: File, val timeMs: Long, val animate: Boolean)
+class RenderState(val project: Project, val dir: File, val timeMs: Long, val animate: Boolean, val dip: Float = 0f)
 
 /** Vista GL de la vista previa: cada celda tiene un SurfaceTexture al que dibuja su ExoPlayer. */
 class MosaicSurfaceView(ctx: Context) : GLSurfaceView(ctx) {
@@ -65,6 +65,7 @@ class MosaicSurfaceView(ctx: Context) : GLSurfaceView(ctx) {
                     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
                 } else {
                     gl.draw(w, h, s.project, s.dir, s.timeMs, s.animate)
+                    if (s.dip > 0.001f) gl.dip(w, h, s.dip)
                 }
             }
         })

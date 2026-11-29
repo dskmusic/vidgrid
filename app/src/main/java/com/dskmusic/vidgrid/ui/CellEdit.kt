@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -192,6 +193,14 @@ fun CellEditScreen(vm: EditorViewModel, index: Int, onBack: () -> Unit) {
 
 @Composable
 private fun TrimTab(vm: EditorViewModel, i: Int, c: Cell, m: Mosaic) {
+    // Modo "inicio propio": en qué momento del mosaico empieza esta celda.
+    val pr = vm.project
+    if (pr != null && pr.playMode == 1) {
+        val maxStart = maxOf(10_000L, pr.contentMs).toFloat() / 1000f
+        LabeledSlider(stringResource(R.string.cell_start), c.startMs / 1000f, 0f..maxStart, String.format("%.1f s", c.startMs / 1000f)) { v ->
+            vm.editCell(i, "cstart") { it.copy(startMs = (v * 10).roundToInt() * 100L) }
+        }
+    }
     if (c.kind != 0) {
         // Imagen o GIF: no hay timeline; se elige cuánto dura en el mosaico.
         Text(stringResource(if (c.kind == 2) R.string.kind_gif else R.string.kind_image), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)

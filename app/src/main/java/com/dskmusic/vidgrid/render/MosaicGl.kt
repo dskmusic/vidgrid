@@ -171,12 +171,29 @@ class MosaicGl(private val ctx: Context) {
         for (i in Geometry.order(p)) {
             if (i !in rects.indices) continue
             val cell = p.cells.getOrNull(i) ?: Cell()
-            drawCell(i, cell, rects[i], p.style, fw, fh, t, animate, rects.size, p.contentMs)
+            // Tiempo propio de la celda (según el modo de reproducción): negativo = aún no empezó.
+            val start = p.cellStart(i)
+            val ct = t - start
+            if (cell.hasMedia && ((ct < 0 && p.waitHidden) || (ct >= cell.lenMs && p.endHide))) continue
+            if (p.playMode == 0) drawCell(i, cell, rects[i], p.style, fw, fh, t, animate, rects.size, p.contentMs)
+            else drawCell(i, cell, rects[i], p.style, fw, fh, ct.coerceAtLeast(0L), animate && ct >= 0, 1, (p.contentMs - start).coerceAtLeast(1L), 0)
             // Decoraciones de esta celda: recortadas a su rectángulo.
             if (cell.overlays.isNotEmpty()) drawOverlayList(cell.overlays, dir, t, animate, fw, fh, rects[i].left, rects[i].top, rects[i].width(), rects[i].height(), p.contentMs, rects[i])
         }
         drawTitle(p, fw, fh)
         drawOverlays(p, dir, t, animate, fw, fh)
+    }
+
+    /** Velo negro para el fundido entre escenas (alfa 0..1). */
+    fun dip(w: Int, h: Int, alpha: Float) {
+        val fw = w.toFloat(); val fh = h.toFloat()
+        GLES20.glUseProgram(flatProg)
+        setRect(flatProg, 0f, 0f, fw, fh, fw, fh)
+        GLES20.glUniform1f(u(flatProg, "uAlpha"), alpha.coerceIn(0f, 1f))
+        GLES20.glUniform1i(u(flatProg, "uMode"), 0)
+        color(u(flatProg, "uC1"), 0xFF000000.toInt())
+        GLES20.glUniform1f(u(flatProg, "uUse3"), 0f)
+        strip(flatProg)
     }
 
     private fun drawBackground(s: Style, dir: File, w: Float, h: Float) {
@@ -240,8 +257,8 @@ class MosaicGl(private val ctx: Context) {
         return true
     }
 
-    private fun drawCell(i: Int, c: Cell, r: RectF, s: Style, w: Float, h: Float, tMs: Long, animate: Boolean, count: Int, contentMs: Long) {
-        val an = CellAnim.pose(s, i, count, tMs, contentMs, animate)
+    private fun drawCell(i: Int, c: Cell, r: RectF, s: Style, w: Float, h: Float, tMs: Long, animate: Boolean, count: Int, contentMs: Long, poseIdx: Int = i) {
+        val an = CellAnim.pose(s, poseIdx, count, tMs, contentMs, animate)
         if (an.alpha <= 0.001f) return
         val sw = r.width() * an.sx
         val sh = r.height() * an.sy
@@ -423,6 +440,22 @@ class MosaicGl(private val ctx: Context) {
                     val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = px * 0.78f; textAlign = Paint.Align.CENTER }
                     val fm = pt.fontMetrics
                     Canvas(b).drawText(o.content, px / 2f, px / 2f - (fm.ascent + fm.descent) / 2f, pt)
+                    Triple(b, null, false)
+                }
+                3 -> {
+                    // Texto: varias líneas centradas, en negrita y con sombra para que se lea sobre cualquier vídeo.
+                    val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        textSize = px * 0.30f; color = o.color; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                        setShadowLayer(px * 0.03f, 0f, 0f, 0xCC000000.toInt())
+                    }
+                    val lines = o.content.ifBlank { " " }.lines()
+                    val lh = pt.fontSpacing
+                    val pad = px * 0.06f
+                    val bw = (lines.maxOf { pt.measureText(it) } + 2 * pad).toInt().coerceIn(2, 2048)
+                    val bh = (lh * lines.size + 2 * pad).toInt().coerceIn(2, 2048)
+                    val b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+                    val cv = Canvas(b)
+                    lines.forEachIndexed { i, l -> cv.drawText(l, (bw - pt.measureText(l)) / 2f, pad - pt.fontMetrics.ascent + i * lh, pt) }
                     Triple(b, null, false)
                 }
                 1 -> {

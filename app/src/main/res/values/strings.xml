@@ -353,6 +353,41 @@
     <string name="help_ideas_b">🎸 Music duets and bands: record each member (or each instrument) in its own cell while hearing the others. Add a title card and share it as one video.\n\n🎤 Choirs and harmonies: sing every voice yourself, one cell per voice, then mix their volumes.\n\n💃 Dance and fitness challenges: compare the same move side by side, or build a “before / after” in two cells.\n\n🎓 Tutorials and lessons: show the hands in one cell, the screen or the result in another, and add emoji or arrows from Decora.\n\n👨‍👩‍👧 Family and friends greetings: one cell per person, with a birthday intro and a “thank you” outro. Perfect for gifts and long-distance messages.\n\n🌍 Travel and event recaps: mix clips, photos and GIFs from different days or people in a single grid.\n\n😂 Memes and reactions: your reaction in one cell and a meme or GIF from the online library in the other.\n\n🛍️ Products and social posts: compare variants, show before and after, or fill a 9:16 grid for Reels, TikTok and Shorts.\n\n💡 Tip: start with the demo project, try a preset in Design, and use the dice to discover styles you would not think of.</string>
     <string name="export_eta">About %1$s left</string>
     <string name="export_eta_calc">Estimating time…</string>
+    <string name="scenes">Scenes</string>
+    <string name="add_scene">Add scene</string>
+    <string name="new_scene_layout">Choose the layout of the new scene</string>
+    <string name="scene_of">Scene %1$d of %2$d</string>
+    <string name="dup_scene">Duplicate scene</string>
+    <string name="delete_scene">Delete scene</string>
+    <string name="delete_scene_confirm">Delete scene %1$d? Its cells and decorations will be removed.</string>
+    <string name="play_sequence">Play all scenes</string>
+    <string name="play_mode">Playback of the cells</string>
+    <string name="mode_together">Together</string>
+    <string name="mode_own">Own start</string>
+    <string name="mode_sequence">One after another</string>
+    <string name="mode_together_hint">All the cells start at the same time (the classic mosaic).</string>
+    <string name="mode_own_hint">Each cell starts when you decide: open a cell and set its start time.</string>
+    <string name="mode_sequence_hint">Cell 1 plays, then cell 2, then 3… The others wait for their turn.</string>
+    <string name="wait_hidden">Hide the cells that have not started</string>
+    <string name="end_hide">Hide a cell when it ends</string>
+    <string name="hold_last">Hold the final frame</string>
+    <string name="hold_last_hint">Extra time at the end of the scene showing the last frame of every cell. Add text, emojis or stickers in Decorate and set them to appear in that time.</string>
+    <string name="cell_start">Start in the mosaic</string>
+    <string name="transition">Transition to the next scene</string>
+    <string name="trans_cut">Cut</string>
+    <string name="trans_fade">Fade to black</string>
+    <string name="trans_duration">Duration</string>
+    <string name="trans_hint">Applies in the exported video between this scene and the next.</string>
+    <string name="music_all_scenes">Music for the whole video</string>
+    <string name="music_scene_track">Music only for this scene</string>
+    <string name="tab_text">Text</string>
+    <string name="text_label">Text</string>
+    <string name="add_text">Add text</string>
+    <string name="text_hint">Titles, subtitles or captions. You can add them to the whole mosaic or to one cell, and choose when they appear and disappear.</string>
+    <string name="tut6_t">Scenes and playback modes</string>
+    <string name="tut6_b">Play the cells together, with their own start or one after another, and chain several mosaics as scenes with a final frame, text, transitions and music.</string>
+    <string name="help_modes_t">🎞️ Modes, scenes and final frame</string>
+    <string name="help_modes_b">🎞️ Playback modes (Cells tab → Playback of the cells):\n• Together: all the cells start at once (the classic mosaic).\n• Own start: open a cell and set when it starts inside the mosaic.\n• One after another: cell 1 plays, then 2, then 3… the others wait showing their first frame (you can hide them).\nIn any mode you can hide a cell when it ends, or keep the last frame of every cell for a few seconds (Hold the final frame).\n\n🎬 Scenes: each scene is a full mosaic with its own layout, cells, style, decorations and start/end screens. Tap a number to switch, + to add one, ◀ ▶ to reorder, copy and bin to duplicate or remove. “Play all scenes” previews the whole sequence. All scenes share the same aspect ratio.\n\n🏁 Final frame of a scene: keep the last frame of the cells (Hold the final frame, plus text or emojis set to appear in that time) or design a closing card in Extras → End screen.\n\n✨ Between scenes (Extras → Transition): cut or fade to black.\n\n🎵 Music: one track for the whole video, plus an optional track only for the current scene (Extras → Music).\n\n🔤 Text: Decorate → Add → Text. Put it on the whole mosaic or on one cell and choose when it appears and disappears.\n\n⚠️ In the editor preview the fade between scenes is not shown and the general music restarts in each scene; the exported video has both right.</string>
 </resources>
 
 

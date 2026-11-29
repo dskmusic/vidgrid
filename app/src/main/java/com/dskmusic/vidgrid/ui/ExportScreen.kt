@@ -104,9 +104,9 @@ fun ExportScreen(vm: EditorViewModel, onBack: () -> Unit) {
         value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(VidGridApp.store.thumb(p.id).path)?.asImageBitmap() }
     }
 
-    val short = if (p.cells.size > 4) minOf(res, 720) else res
+    val short = if (p.maxCells > 4) minOf(res, 720) else res
     val (w, h) = Exporter.outputSize(p, short)
-    val estMb = (mbps * 1_000_000L / 8 * (p.durationMs / 1000f) / 1_000_000f + p.durationMs / 1000f * 0.016f).toInt() + 1
+    val estMb = (mbps * 1_000_000L / 8 * (p.totalMs / 1000f) / 1_000_000f + p.totalMs / 1000f * 0.016f).toInt() + 1
 
     fun launch() {
         val need = estMb * 1_000_000L * 2
@@ -160,7 +160,7 @@ fun ExportScreen(vm: EditorViewModel, onBack: () -> Unit) {
                             else Icon(Icons.Default.Movie, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Box(
                                 Modifier.align(Alignment.BottomCenter).padding(10.dp).clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 12.dp, vertical = 4.dp),
-                            ) { Text("${w}×$h · ${fmtTime(p.durationMs)}", color = Color.White, fontSize = 12.sp) }
+                            ) { Text("${w}×$h · ${fmtTime(p.totalMs)}", color = Color.White, fontSize = 12.sp) }
                         }
                     }
 
@@ -170,7 +170,7 @@ fun ExportScreen(vm: EditorViewModel, onBack: () -> Unit) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf(720, 1080).forEach { r -> FilterChip(res == r, { res = r }, { Text("${r}p") }) }
                             }
-                            if (p.cells.size > 4) Text(stringResource(R.string.experimental_res), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            if (p.maxCells > 4) Text(stringResource(R.string.experimental_res), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                             LabeledSlider(stringResource(R.string.bitrate), mbps.toFloat(), 2f..24f, "$mbps Mbps") { mbps = it.toInt() }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 Stat("MP4")
@@ -276,4 +276,5 @@ private fun ResultPreview(uri: android.net.Uri, ratio: Float, modifier: Modifier
         modifier = modifier.aspectRatio(ratio.coerceIn(0.4f, 2f)).clip(RoundedCornerShape(12.dp)),
     )
 }
+
 
