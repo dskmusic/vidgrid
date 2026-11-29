@@ -44,6 +44,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -88,6 +89,7 @@ import androidx.media3.ui.PlayerView
 import com.dskmusic.vidgrid.R
 import com.dskmusic.vidgrid.VidGridApp
 import com.dskmusic.vidgrid.camera.Guides
+import com.dskmusic.vidgrid.camera.Metronome
 import com.dskmusic.vidgrid.camera.hasHeadphones
 import com.dskmusic.vidgrid.data.MAX_CELLS
 import com.dskmusic.vidgrid.player.CodecBudget
@@ -159,8 +161,46 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
     // Solo audio: sin cámara, la celda se queda con un fondo y se graba con el micrófono.
     var audioOnly by remember { mutableStateOf(false) }
     val bg = BgSpec()   // fondo por defecto: se cambia luego en el editor de la celda
+    var showEcho by remember { mutableStateOf(false) }
+    if (showEcho) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { showEcho = false },
+        title = { Text(stringResource(R.string.recording)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.set_echo), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.material3.Switch(prefs.echoCancel, { prefs.echoCancel = it })
+                }
+                Text(stringResource(R.string.set_echo_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.set_mic_aec), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.material3.Switch(prefs.micAec, { prefs.micAec = it })
+                }
+                Text(stringResource(R.string.set_mic_aec_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.metro_sound), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.material3.Switch(prefs.metroSound, { prefs.metroSound = it })
+                }
+                Text(stringResource(R.string.metro_sound_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton({ showEcho = false }) { Text(stringResource(R.string.ok)) } },
+    )
     var mr by remember { mutableStateOf<MediaRecorder?>(null) }
     var audioFile by remember { mutableStateOf<File?>(null) }
+
+    // Metrónomo: suena (AudioTrack en bucle) con auriculares o si se activa en ajustes; si no, solo se ve (puntos).
+    val metro = remember { Metronome() }
+    var metroT0 by remember { mutableLongStateOf(0L) }      // cuándo empezó a sonar el compás (reloj del sistema)
+    var recT0 by remember { mutableLongStateOf(0L) }        // cuándo empezó la grabación
+    var pulse by remember { mutableIntStateOf(-1) }
+    val pulses = Metronome.SIGS[prefs.metroSig.coerceIn(0, Metronome.SIGS.lastIndex)].second
+    val metroSound = prefs.metroSound || headphones
+    LaunchedEffect(phase, prefs.metroOn, prefs.metroBpm, pulses) {
+        if (!prefs.metroOn || (phase != 1 && phase != 2)) { pulse = -1; return@LaunchedEffect }
+        val pm = 60_000L / prefs.metroBpm
+        while (true) { pulse = (((SystemClock.elapsedRealtime() - metroT0) / pm) % pulses).toInt(); delay(15) }
+    }
 
     // Guías por defecto: todas las celdas con vídeo hasta el límite de decodificadores (las de solo audio no gastan decodificador).
     LaunchedEffect(Unit) {
@@ -177,7 +217,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
     DisposableEffect(Unit) {
         view.keepScreenOn = true
         onDispose {
-            alive[0] = false; view.keepScreenOn = false; recording?.close(); guides.release()
+            alive[0] = false; view.keepScreenOn = false; recording?.close(); guides.release(); metro.stop()
             mr?.let { try { it.stop() } catch (_: Exception) {}; it.release(); audioFile?.delete() }
         }
     }
@@ -225,6 +265,22 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
         tick++
     }
 
+    /** Guías que están sonando por el altavoz (sin auriculares): se guardan en la celda para poder quitar su eco al procesar el audio. */
+    fun echoRefs(): List<com.dskmusic.vidgrid.data.EchoRef> {
+        if (!prefs.echoCancel || headphones) return emptyList()
+        val guidesRefs = if (visualOnly) emptyList() else p.cells.mapIndexedNotNull { i, c ->
+            val src = if (c.kind == 0) c.path else c.audio
+            if (i == index || !c.hasMedia || src == null || guides.players[i] == null || !snd[i] || c.muted || c.volume <= 0f) null
+            else com.dskmusic.vidgrid.data.EchoRef(src, c.effStartMs, c.endMs, c.speed, c.volume)
+        }
+        // Clic del metrónomo por el altavoz: referencia sintética con la fase del compás cuando empezó la grabación.
+        val clickRef = if (prefs.metroOn && metroSound) {
+            val barMs = 60_000L * pulses / prefs.metroBpm
+            listOf(com.dskmusic.vidgrid.data.EchoRef("", ((recT0 - metroT0) % barMs).coerceAtLeast(0), 0, 1f, 1f, prefs.metroBpm, pulses))
+        } else emptyList()
+        return guidesRefs + clickRef
+    }
+
     fun startAudio() {
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { errorRes = R.string.err_mic; phase = 0; return }
         if (StatFs(vm.dir.path).availableBytes < 50L * 1024 * 1024) { errorRes = R.string.err_space; phase = 0; return }
@@ -232,7 +288,8 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
         cancelled = false
         try {
             @Suppress("DEPRECATION") val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(ctx) else MediaRecorder()
-            r.setAudioSource(MediaRecorder.AudioSource.MIC)
+            // VOICE_COMMUNICATION activa la cancelación de eco del sistema (algo más "telefónico" según el móvil).
+            r.setAudioSource(if (prefs.micAec) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.MIC)
             r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             r.setAudioSamplingRate(44100)
@@ -240,6 +297,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
             r.setOutputFile(f.path)
             r.prepare(); r.start()
             mr = r; audioFile = f
+            recT0 = SystemClock.elapsedRealtime()
             guides.playAll(); phase = 2
             val t0 = SystemClock.elapsedRealtime()
             scope.launch { while (phase == 2) { elapsedMs = SystemClock.elapsedRealtime() - t0; delay(100) } }
@@ -261,7 +319,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
             phase = 0; guides.rewind(); return
         }
         prefs.syncOffset = offset
-        vm.setAudioCell(index, f.name, bg, offset)
+        vm.setAudioCell(index, f.name, bg, offset, echoRefs())
         onBack()
     }
 
@@ -276,11 +334,11 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
             if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) pending = pending.withAudioEnabled()
             recording = pending.start(ContextCompat.getMainExecutor(ctx)) { ev ->
                 when (ev) {
-                    is VideoRecordEvent.Start -> { guides.playAll(); phase = 2 }
+                    is VideoRecordEvent.Start -> { recT0 = SystemClock.elapsedRealtime(); guides.playAll(); phase = 2 }
                     is VideoRecordEvent.Status -> elapsedMs = ev.recordingStats.recordedDurationNanos / 1_000_000
                     is VideoRecordEvent.Finalize -> {
                         if (!alive[0]) { f.delete(); return@start }   // la pantalla ya se cerró (atrás): no tocar el proyecto
-                        guides.pauseAll()
+                        guides.pauseAll(); metro.stop()
                         recording = null
                         if (cancelled || (ev.hasError() && !f.exists())) {
                             f.delete(); phase = 0; guides.rewind()
@@ -288,7 +346,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
                             f.delete(); errorRes = R.string.err_record; phase = 0; guides.rewind()
                         } else {
                             prefs.syncOffset = offset
-                            vm.setCellMedia(index, f.name, front, offset)
+                            vm.setCellMedia(index, f.name, front, offset, refs = echoRefs())
                             onBack()
                         }
                     }
@@ -307,7 +365,16 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
         guides.pauseAll()
         guides.rewind()
         cdJob = scope.launch {
-            for (n in cd downTo 1) {
+            if (prefs.metroOn) {
+                // Cuenta de entrada de un compás con el metrónomo (que sigue sonando al empezar a grabar).
+                val pm = 60_000L / prefs.metroBpm
+                metroT0 = SystemClock.elapsedRealtime()
+                if (metroSound) metro.start(prefs.metroBpm, pulses)
+                for (n in 1..pulses) {
+                    count = n
+                    delay((metroT0 + n * pm - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+                }
+            } else for (n in cd downTo 1) {
                 count = n
                 if (n <= 3) beep.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 150)   // pitidos en los últimos 3 segundos
                 delay(1000)
@@ -318,6 +385,7 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
     }
 
     fun stop(cancel: Boolean) {
+        metro.stop()
         if (phase == 1) { cdJob?.cancel(); phase = 0; count = 0; return }
         cancelled = cancel
         phase = 3
@@ -340,6 +408,9 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ if (phase == 0) onBack() else stop(true) }) { Icon(Icons.Default.Close, null, tint = Color.White) }
             Text(stringResource(R.string.recording_cell, index + 1), color = Color.White, modifier = Modifier.weight(1f))
+            if (prefs.metroOn && pulse >= 0) Row(Modifier.padding(end = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                repeat(pulses) { k -> Box(Modifier.size(10.dp).clip(CircleShape).background(if (pulse == k) (if (k == 0) Color(0xFFFF5252) else Color.White) else Color(0xFF555555))) }
+            }
             if (phase == 2) Text(fmtTime(elapsedMs), color = Color(0xFFFF5252), fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 16.dp))
             IconButton({ front = !front }, enabled = phase == 0 && !audioOnly) { Icon(Icons.Default.Cameraswitch, null, tint = Color.White) }
         }
@@ -420,6 +491,35 @@ private fun RecordContent(vm: EditorViewModel, index: Int, startFront: Boolean, 
                 listOf(0, 3, 5, 10).forEach { s -> FilterChip(cd == s, { cd = s; prefs.countdown = s }, { Text(if (s == 0) "0" else "${s}s", maxLines = 1, softWrap = false) }, enabled = phase == 0) }
             }
             FilterChip(audioOnly, { audioOnly = !audioOnly }, { Text(stringResource(R.string.audio_only), maxLines = 1, softWrap = false) }, enabled = phase == 0)
+            // Estado de la reducción de eco en una línea; el engranaje abre los dos ajustes sin salir de aquí.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val onC = Color(0xFF66BB6A)
+                val offC = Color(0xFF9E9E9E)
+                @Composable fun pill(label: Int, on: Boolean) {
+                    val col = if (on) onC else offC
+                    Text(
+                        stringResource(label) + ": " + stringResource(if (on) R.string.ind_on else R.string.ind_off),
+                        Modifier.clip(RoundedCornerShape(50)).background(col.copy(alpha = 0.22f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                        color = col, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false,
+                    )
+                }
+                pill(R.string.ind_echo, prefs.echoCancel && !headphones)
+                if (audioOnly) pill(R.string.ind_mic, prefs.micAec)
+                if (headphones) Text(stringResource(R.string.ind_headphones), color = offC, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                IconButton({ showEcho = true }, Modifier.size(32.dp), enabled = phase == 0) { Icon(Icons.Default.Settings, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+            }
+            // Metrónomo: el icono indica si suena (altavoz) o solo se ve (puntos).
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    prefs.metroOn, { prefs.metroOn = !prefs.metroOn }, { Text(stringResource(R.string.metronome), maxLines = 1, softWrap = false) }, enabled = phase == 0,
+                    leadingIcon = { Icon(if (metroSound) Icons.AutoMirrored.Filled.VolumeUp else Icons.Default.Visibility, null, Modifier.size(18.dp)) },
+                )
+                if (prefs.metroOn) {
+                    FilterChip(false, { prefs.metroSig = (prefs.metroSig + 1) % Metronome.SIGS.size }, { Text(Metronome.SIGS[prefs.metroSig.coerceIn(0, Metronome.SIGS.lastIndex)].first, maxLines = 1, softWrap = false) }, enabled = phase == 0)
+                    Text("${prefs.metroBpm}", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    Slider(prefs.metroBpm.toFloat(), { prefs.metroBpm = it.toInt() }, Modifier.weight(1f), valueRange = 40f..240f, enabled = phase == 0)
+                }
+            }
             Text(stringResource(R.string.sync_offset) + ": $offset ms", color = Color.White, style = MaterialTheme.typography.labelMedium)
             Slider(offset.toFloat(), { offset = it.toInt() }, Modifier.fillMaxWidth(), valueRange = 0f..1000f, enabled = phase == 0)
         }

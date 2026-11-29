@@ -25,12 +25,13 @@ object CellFx {
 
     /** Clave de caché: cambia si cambia cualquier cosa que afecte al sonido. */
     fun key(src: String, c: Cell): String =
-        MessageDigest.getInstance("MD5").digest("$src|${c.effStartMs}|${c.endMs}|${c.speed}|${c.kind}|${c.fx}".toByteArray()).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("MD5").digest("$src|${c.effStartMs}|${c.endMs}|${c.speed}|${c.kind}|${c.fx}|${c.echoRefs}".toByteArray()).joinToString("") { "%02x".format(it) }
 
     /** PCM estéreo 44.1 kHz que empieza en el inicio efectivo de la celda y dura exactamente [Cell.lenMs]; null si no hay audio. */
     fun render(file: File, c: Cell, cancelled: () -> Boolean): Pcm? {
-        val src = AudioMix.decode(file.path, c.effStartMs * 1000, c.endMs * 1000, cancelled) ?: return null
+        var src = AudioMix.decode(file.path, c.effStartMs * 1000, c.endMs * 1000, cancelled) ?: return null
         val fx = c.fx
+        if (fx.aec && c.echoRefs.isNotEmpty()) src = EchoCancel.run(src, c, file.parentFile ?: File("."), cancelled)
         var x = toStereo(src, c.speed.toDouble())
         val r = 2.0.pow(fx.pitch / 12.0)
         val s = if (c.kind == 0) fx.aSpeed.toDouble() else 1.0

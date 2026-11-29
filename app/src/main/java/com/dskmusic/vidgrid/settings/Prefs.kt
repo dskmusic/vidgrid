@@ -18,7 +18,13 @@ class Prefs(ctx: Context) {
     private val _accent = mutableIntStateOf(sp.getInt("accent", 0xFF00B0FF.toInt()))
     private val _countdown = mutableIntStateOf(sp.getInt("countdown", 3))
     private val _syncOffset = mutableIntStateOf(sp.getInt("syncOffset", 0))
-    private val _tutorial = mutableStateOf(sp.getBoolean("tutorialDone", false))
+    private val _echoCancel = mutableStateOf(sp.getBoolean("echoCancel", true))
+    private val _micAec = mutableStateOf(sp.getBoolean("micAec", true))
+    private val _metroOn = mutableStateOf(sp.getBoolean("metroOn", false))
+    private val _metroBpm = mutableIntStateOf(sp.getInt("metroBpm", 100))
+    private val _metroSig = mutableIntStateOf(sp.getInt("metroSig", 2))        // índice en Metronome.SIGS (2 = 4/4)
+    private val _metroSound = mutableStateOf(sp.getBoolean("metroSound", false))
+    private val _tutorial =mutableStateOf(sp.getBoolean("tutorialDone", false))
     private val _exportRes = mutableIntStateOf(sp.getInt("exportRes", 720))
     private val _bitrate = mutableIntStateOf(sp.getInt("bitrate", 8))          // Mbps
     private val _recents = mutableStateOf(sp.getString("recents", "")!!.split(',').mapNotNull { it.toLongOrNull()?.toInt() })
@@ -28,6 +34,15 @@ class Prefs(ctx: Context) {
     var accent: Int get() = _accent.intValue; set(v) { _accent.intValue = v; sp.edit().putInt("accent", v).apply() }
     var countdown: Int get() = _countdown.intValue; set(v) { _countdown.intValue = v; sp.edit().putInt("countdown", v).apply() }
     var syncOffset: Int get() = _syncOffset.intValue; set(v) { _syncOffset.intValue = v; sp.edit().putInt("syncOffset", v).apply() }
+    /** Al grabar sin auriculares, guarda las guías que sonaban para poder quitar su eco después. */
+    var echoCancel: Boolean get() = _echoCancel.value; set(v) { _echoCancel.value = v; sp.edit().putBoolean("echoCancel", v).apply() }
+    /** Grabando solo audio, usa la fuente de micrófono con cancelación de eco del sistema. */
+    var micAec: Boolean get() = _micAec.value; set(v) { _micAec.value = v; sp.edit().putBoolean("micAec", v).apply() }
+    var metroOn: Boolean get() = _metroOn.value; set(v) { _metroOn.value = v; sp.edit().putBoolean("metroOn", v).apply() }
+    var metroBpm: Int get() = _metroBpm.intValue; set(v) { _metroBpm.intValue = v.coerceIn(40, 240); sp.edit().putInt("metroBpm", _metroBpm.intValue).apply() }
+    var metroSig: Int get() = _metroSig.intValue; set(v) { _metroSig.intValue = v; sp.edit().putInt("metroSig", v).apply() }
+    /** Metrónomo con sonido aunque no haya auriculares (con auriculares siempre suena; sin ellos, por defecto solo se ve). */
+    var metroSound: Boolean get() = _metroSound.value; set(v) { _metroSound.value = v; sp.edit().putBoolean("metroSound", v).apply() }
     var tutorialDone: Boolean get() = _tutorial.value; set(v) { _tutorial.value = v; sp.edit().putBoolean("tutorialDone", v).apply() }
     var exportRes: Int get() = _exportRes.intValue; set(v) { _exportRes.intValue = v; sp.edit().putInt("exportRes", v).apply() }
     var bitrate: Int get() = _bitrate.intValue; set(v) { _bitrate.intValue = v; sp.edit().putInt("bitrate", v).apply() }

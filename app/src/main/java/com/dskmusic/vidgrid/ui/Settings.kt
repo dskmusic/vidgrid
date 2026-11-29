@@ -88,6 +88,21 @@ fun SettingsScreen(nav: Nav) {
             }
             LabeledSlider(stringResource(R.string.default_offset), p.syncOffset.toFloat(), 0f..600f, "${p.syncOffset} ms") { p.syncOffset = it.toInt() }
             Text(stringResource(R.string.offset_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.set_echo), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(p.echoCancel, { p.echoCancel = it })
+            }
+            Text(stringResource(R.string.set_echo_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.set_mic_aec), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(p.micAec, { p.micAec = it })
+            }
+            Text(stringResource(R.string.set_mic_aec_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.metro_sound), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                androidx.compose.material3.Switch(p.metroSound, { p.metroSound = it })
+            }
+            Text(stringResource(R.string.metro_sound_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
             Section(R.string.export)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
