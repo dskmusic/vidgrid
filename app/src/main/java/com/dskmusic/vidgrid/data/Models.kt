@@ -6,10 +6,31 @@ import kotlin.math.min
 
 const val MAX_CELLS = 6
 
+/** Efectos de audio de una celda. [aSpeed] = velocidad solo del audio (el vídeo no cambia de duración); [pitch] en semitonos. */
+@Serializable
+data class Fx(
+    val pitch: Int = 0,
+    val aSpeed: Float = 1f,
+    val reverb: Float = 0f,
+    val chorus: Float = 0f,
+    val echo: Float = 0f,
+    val robot: Float = 0f,
+    val bass: Float = 0f,                // dB
+    val treble: Float = 0f,              // dB
+    val denoise: Boolean = false,        // filtro paso alto (quita ruido grave)
+    val norm: Boolean = false,           // normalizar volumen
+    val fadeIn: Int = 0,                 // ms
+    val fadeOut: Int = 0,
+) {
+    val on get() = this != Fx()
+}
+
 @Serializable
 data class Cell(
     val path: String? = null,            // nombre de archivo dentro de la carpeta media del proyecto
     val kind: Int = 0,                   // 0 vídeo, 1 imagen fija, 2 GIF animado
+    val audio: String? = null,           // celda de solo audio: archivo de audio; [path] es entonces la imagen de fondo (kind 1)
+    val fx: Fx = Fx(),
     val rect: List<Float>? = null,       // posición libre (izq, arriba, der, abajo) en fracciones del lienzo; null = la del diseño
     val z: Int = 0,                      // orden de capas: mayor = por encima
     val overlays: List<Overlay> = emptyList(),   // emojis, formas y stickers dentro de esta celda

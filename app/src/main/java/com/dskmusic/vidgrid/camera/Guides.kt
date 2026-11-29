@@ -19,11 +19,11 @@ class Guides(private val ctx: Context, private val p: Project, private val dir: 
     /** Crea/actualiza/libera el reproductor de la celda [i] según el ojo (vídeo) y el altavoz (audio). */
     fun apply(i: Int, eye: Boolean, sound: Boolean) {
         val c = p.cells.getOrNull(i)
-        if (c == null || !c.hasMedia || !eye || c.kind != 0) { players[i]?.release(); players[i] = null; return }
+        if (c == null || !c.hasMedia || !eye || (c.kind != 0 && c.audio == null)) { players[i]?.release(); players[i] = null; return }
         val pl = players[i] ?: ExoPlayer.Builder(ctx).build().also { n ->
             players[i] = n
             val clip = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(c.effStartMs).setEndPositionMs(c.endMs.coerceAtLeast(c.effStartMs + 100)).build()
-            n.setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(File(dir, c.path!!))).setClippingConfiguration(clip).build())
+            n.setMediaItem(MediaItem.Builder().setUri(Uri.fromFile(File(dir, c.audio ?: c.path!!))).setClippingConfiguration(clip).build())
             n.setPlaybackParameters(PlaybackParameters(c.speed, c.speed))
             n.prepare()
             n.playWhenReady = false

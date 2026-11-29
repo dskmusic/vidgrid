@@ -157,6 +157,40 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Guarda el fondo (color/degradado renderizado o imagen copiada) en media y devuelve su nombre. Bloqueante. */
+    private fun makeBgFile(id: String, spec: BgSpec): String? {
+        if (spec.mode == 2) return spec.uri?.let { store.importUri(id, it, "jpg") }
+        val name = "bg_${System.currentTimeMillis()}.jpg"
+        val b = renderBg(spec, 720)
+        File(store.mediaDir(id), name).outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }
+        b.recycle()
+        return name
+    }
+
+    /** Convierte la celda [i] en una celda de solo audio: [audio] ya grabado + fondo. */
+    fun setAudioCell(i: Int, audio: String, spec: BgSpec, offsetMs: Int) {
+        val id = project?.id ?: return
+        val f = File(dir, audio)
+        viewModelScope.launch {
+            val (bg, dur) = withContext(Dispatchers.IO) { makeBgFile(id, spec) to MediaUtil.audioDuration(f) }
+            val info = bg?.let { withContext(Dispatchers.IO) { MediaUtil.anyInfo(File(dir, it)) } }
+            if (bg == null || info == null || dur <= 0) { f.delete(); error = com.dskmusic.vidgrid.R.string.err_record; return@launch }
+            val label = "Audio " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+            edit { it.withCell(i) { _ -> Cell(path = bg, kind = 1, audio = audio, name = label, durationMs = dur, vw = info.w, vh = info.h, syncOffsetMs = offsetMs) } }
+        }
+    }
+
+    /** Cambia el fondo de una celda de solo audio. */
+    fun setCellBg(i: Int, spec: BgSpec) {
+        val id = project?.id ?: return
+        viewModelScope.launch {
+            val bg = withContext(Dispatchers.IO) { makeBgFile(id, spec) }
+            val info = bg?.let { withContext(Dispatchers.IO) { MediaUtil.anyInfo(File(dir, it)) } }
+            if (bg == null || info == null) { error = com.dskmusic.vidgrid.R.string.err_import; return@launch }
+            edit { it.withCell(i) { c -> c.copy(path = bg, vw = info.w, vh = info.h) } }
+        }
+    }
+
     fun importVideo(i: Int, uri: Uri) {
         val id = project?.id ?: return
         viewModelScope.launch {
